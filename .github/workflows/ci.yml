@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   core-tests:
     name: Alarm-Engine Tests (Linux)
@@ -17,7 +21,8 @@ jobs:
 
   ios-build:
     name: iOS Build + Tests (macOS)
-    runs-on: macos-15
+    runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Neuestes Xcode wählen
