@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wach! Browser-Prototyp</title>
+<style>
+/* VOICE: ruhig, direkt, erwachsen — wie die App selbst.
+   IDEA: das iPhone mit der echten App, mitten in der Nacht auf dem Nachttisch.
+   PICTURE: der Telefonrahmen mit der laufenden App ist das Bild; daneben nur knappe Testhinweise.
+   COLOUR and TYPE: Nachtblau #0A0E1A, Karten #161D2E, Lime #C6FF4A als einziger Akzent; Systemschrift wie SF Pro.
+   LAYOUT: Telefon links, Testanleitung rechts; unter 860px nur das Telefon, Anleitung darunter. */
+:root{color-scheme:dark;--bg:#05070d;--app:#0A0E1A;--card:#161D2E;--card2:#1C253A;--lime:#C6FF4A;--ink:#F5F7FA;--ink2:#96A0B4;--err:#FF6B6B;--warn:#FFC857;--line:#2D3A56}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 30% 0%,#111a2e 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,sans-serif;min-height:100vh;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,4vw,48px) max(4vw,12px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;align-items:start}
+.phone{width:min(390px,100%);height:min(812px,calc(100vh - 32px));min-height:640px;border-radius:48px;background:var(--app);border:10px solid #1d2230;box-shadow:0 40px 80px #0009,inset 0 0 0 1px #2a3142;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-weight:700;font-size:15px;flex:none}
+.screen{flex:1;overflow-y:auto;padding:8px 22px 120px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:16px 22px 26px;background:linear-gradient(#0A0E1A00,#0A0E1A 40%)}
+h1{font-size:30px;line-height:1.1;margin:4px 0 10px}
+.muted{color:var(--ink2)}.small{font-size:13px}
+.over{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.card{background:var(--card);border:1px solid #2d3a56b3;border-radius:24px;padding:20px;margin:16px 0}
+.big{font-size:72px;font-weight:800;line-height:1;margin:10px 0 8px;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0 8px}.bar i{display:block;height:100%;background:var(--lime);border-radius:9px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;background:var(--card2);color:var(--ink);border:0;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--lime);color:#0A0E1A}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--lime);background:#c6ff4a1f;padding:7px 12px;border-radius:99px}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.off{color:var(--ink2);background:#96a0b41f}
+button{font:inherit;cursor:pointer}
+.primary{width:100%;min-height:60px;border:0;border-radius:99px;background:var(--lime);color:#0A0E1A;font-size:19px;font-weight:800}
+.primary:disabled{opacity:.35}
+.secondary{width:100%;min-height:52px;border-radius:99px;background:none;border:2px solid #f5f7fa73;color:var(--ink);font-weight:700}
+.secondary.danger{border-color:#ff6b6b73;color:var(--err)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.check{display:flex;align-items:center;gap:14px;background:var(--card2);border-radius:24px;padding:18px 20px;margin:16px 0;width:100%;border:0;color:var(--ink);text-align:left}
+.dot{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#0A0E1A;font-weight:900;background:var(--lime)}
+.dot.warn{background:var(--warn)}.dot.crit{background:var(--err)}
+.row{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:14px 18px;margin:10px 0;cursor:pointer}
+.row .t{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+.row.dis .t{color:var(--ink2)}
+.tog{flex:none;margin-left:auto;width:52px;height:32px;border-radius:99px;background:#39404f;border:0;position:relative}
+.tog:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--lime)}.tog.on:after{left:23px}
+.timein{width:100%;font-size:56px;font-weight:800;text-align:center;background:var(--card);color:var(--ink);border:0;border-radius:24px;padding:18px;font-variant-numeric:tabular-nums;font-family:inherit;color-scheme:dark}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.days button{aspect-ratio:1;border-radius:50%;border:0;background:var(--card2);color:var(--ink);font-weight:700;font-size:13px}
+.days button.on{background:var(--lime);color:#0A0E1A}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card2);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:none;color:var(--ink);padding:9px 4px;border-radius:9px;font-size:14px;font-weight:600}
+.seg button.on{background:#3a4560}
+.txt{width:100%;font-size:16px;padding:15px;border-radius:16px;border:0;background:var(--card);color:var(--ink);font-family:inherit}
+.sec{margin-top:24px}.sec>.over{display:block;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px}
+.link{background:none;border:0;color:var(--lime);font-weight:600;padding:10px 0;min-height:44px}
+.ring{background:linear-gradient(#0A0E1A,#120F1C);display:flex;flex-direction:column;height:100%;padding:24px 22px 30px}
+.ring .clock{font-size:clamp(64px,22vw,96px);font-weight:800;text-align:center;margin:auto 0;font-variant-numeric:tabular-nums}
+.toast{background:#ffc8571f;border-radius:16px;padding:14px 16px;font-size:14px;margin:14px 0}
+.side h2{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:20px 0 14px;text-wrap:balance}
+.side ol{padding-left:1.2em;margin:0}.side li{margin:10px 0;max-width:62ch}
+.side .note{margin-top:28px;padding:18px 20px;border-radius:18px;background:#161D2E;color:var(--ink2);font-size:15px;max-width:62ch}
+.side b{color:var(--ink)}
+.splash{position:absolute;inset:0;background:var(--app);display:grid;place-items:center;font-size:44px;font-weight:900;color:var(--lime);transition:opacity .25s;z-index:5}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}.phone{height:780px;border-radius:40px}}
+@media(max-width:420px){.wrap{padding:0}.phone{border:0;border-radius:0;width:100%;height:100vh;min-height:600px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone" id="phone">
+    <div class="status"><span id="sb">9:41</span><span aria-hidden="true">●●●</span></div>
+    <div class="screen" id="screen"></div>
+    <div class="dock" id="dock"></div>
+    <div class="splash" id="splash">WACH!</div>
+  </div>
+  <div class="side">
+    <span class="pill">Browser-Prototyp</span>
+    <h2>Wach! zum Durchklicken, mit echtem Klingeln.</h2>
+    <ol class="muted">
+      <li><b>Alarm anlegen:</b> „Alarm hinzufügen“, Uhrzeit und Tage wählen, speichern. Die Karte oben zeigt den nächsten Alarm und die verbleibende Schlafzeit.</li>
+      <li><b>Test-Alarm:</b> Tippe auf „Alarm-Check“, dann auf „Test-Alarm in 1 Minute“ (oder „in 10 Sekunden“). Lass diesen Tab offen.</li>
+      <li><b>Weckscreen:</b> Der Ton wird lauter, je nach Weckstufe. „Ich bin wach“ beendet ihn. Mit „Schlummern (nur Test)“ siehst du, wie der Backup-Alarm 5 Minuten später einspringt.</li>
+      <li><b>Partner-Modus „Vibration“:</b> kein Ton, das Handy vibriert (sofern der Browser Vibration kann).</li>
+    </ol>
+    <p class="note">Das ist eine Vorschau im Browser mit derselben Planungslogik wie die iOS-App (Backup +5 Min., Wochentage, einmalige Alarme). Ein Browser-Tab kann nicht wecken, wenn er geschlossen oder das Handy gesperrt ist. Das schafft nur die echte App mit Systemalarmen. Alarme bleiben nur in diesem Browser gespeichert.</p>
+  </div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const DAYS=[1,2,3,4,5,6,0], DN=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const LEVEL={gentle:'Sanft',normal:'Normal',hard:'Hartnäckig'}, LEVELSUB={gentle:'Leiser Start, eine einfache Mission.',normal:'Klarer Alarm, zwei Missionen.',hard:'Lauter Alarm, drei Missionen, kein einfaches Entkommen.'};
+const PARTNER={off:'Aus',vibration:'Vibration',headphones:'Kopfhörer'};
+const SOUNDS={aufbruch:['Aufbruch',[523,659,784,1046],1.6],morgenlicht:['Morgenlicht',[392,494,587],2.4],klar:['Klar',[1318,1318,1318],0.9]};
+const PRESETS=[['Einmal',[]],['Täglich',[0,1,2,3,4,5,6]],['Werktags',[1,2,3,4,5]],['Wochenende',[0,6]]];
+const BACKUP=5*60e3;
+let alarms=[],done=new Set(),view='home',draft=null,ringing=null,toast='';
+try{alarms=JSON.parse(localStorage.getItem('wach.alarms')||'[]');done=new Set(JSON.parse(localStorage.getItem('wach.done')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('wach.alarms',JSON.stringify(alarms));localStorage.setItem('wach.done',JSON.stringify([...done]))}catch(e){}};
+
+// Planung wie WachCore.AlarmPlanner
+function occurrences(a,from,to){
+  if(!a.on)return[];
+  if(!a.days.length){const t=new Date(a.at);return t>from?[t]:[]}
+  const out=[],d=new Date(from);d.setHours(0,0,0,0);
+  for(;d<=to;d.setDate(d.getDate()+1)){
+    if(!a.days.includes(d.getDay()))continue;
+    const o=new Date(d);o.setHours(a.h,a.m,0,0);
+    if(o>from&&o<=to)out.push(o);
+  }
+  return out;
+}
+const key=(a,o)=>a.id+'.'+Math.round(o/1000);
+function fires(now){
+  const list=[];
+  for(const a of alarms)for(const o of occurrences(a,new Date(now-BACKUP),new Date(+now+15*864e5))){
+    if(done.has(key(a,o)))continue;
+    list.push({a,o,kind:'main',at:+o});
+    if(a.backup)list.push({a,o,kind:'backup',at:+o+BACKUP});
+  }
+  return list.filter(f=>f.at>now).sort((x,y)=>x.at-y.at);
+}
+const nextRing=()=>fires(Date.now()).find(f=>f.kind==='main');
+function dayLabel(d){const n=new Date(),t=new Date();t.setDate(n.getDate()+1);
+  if(d.toDateString()===n.toDateString())return'Heute';if(d.toDateString()===t.toDateString())return'Morgen';
+  return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}
+function dur(ms){const t=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(t/60),m=t%60;return h?(m?`${h} Std. ${m} Min.`:`${h} Std.`):`${m} Min.`}
+function repeatText(a){const p=PRESETS.find(p=>p[1].length&&p[1].length===a.days.length&&p[1].every(d=>a.days.includes(d)));
+  if(!a.days.length)return'Einmalig · '+dayLabel(new Date(a.at));return p?p[0]:DAYS.filter(d=>a.days.includes(d)).map(d=>DN[d]).join(', ')}
+function greeting(){const h=new Date().getHours();return h>=5&&h<11?'Guten Morgen':h<17&&h>=11?'Guten Tag':h>=17&&h<22?'Guten Abend':'Gute Nacht'}
+
+// Ton (Web Audio) und Vibration
+let ctx=null,gain=null,loop=null,vib=null;
+function unlock(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
+function beep(freqs,period){if(!ctx)return;const t0=ctx.currentTime;freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+  const s=t0+i*(period/freqs.length/1.6);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.5,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.6);o.connect(g).connect(gain);o.start(s);o.stop(s+.7)})}
+function startSound(a,preview){stopSound();unlock();
+  if(a.partner!=='vibration'&&ctx){gain=ctx.createGain();gain.connect(ctx.destination);const lv={gentle:[.15,30],normal:[.5,10],hard:[1,0]}[a.level];
+    gain.gain.setValueAtTime(lv[0],ctx.currentTime);if(lv[1])gain.gain.linearRampToValueAtTime(1,ctx.currentTime+lv[1]);
+    const s=SOUNDS[a.sound]||SOUNDS.aufbruch;beep(s[1],s[2]);loop=setInterval(()=>beep(s[1],s[2]),s[2]*1000)}
+  if(!preview){try{navigator.vibrate&&navigator.vibrate(600)}catch(e){}vib=setInterval(()=>{try{navigator.vibrate&&navigator.vibrate(600)}catch(e){}},1500)}
+  if(preview)setTimeout(stopSound,5000)}
+function stopSound(){clearInterval(loop);clearInterval(vib);loop=vib=null;if(gain){try{gain.disconnect()}catch(e){}gain=null}}
+
+// Weck-Takt: prüft jede Sekunde, ob ein Termin fällig ist
+let last=Date.now();
+setInterval(()=>{const now=Date.now();$('#sb').textContent=hm(new Date());
+  if(!ringing){const due=[];for(const a of alarms)for(const o of occurrences(a,new Date(now-BACKUP-2000),new Date(now))){
+      if(done.has(key(a,o)))continue;for(const at of [+o,...(a.backup?[+o+BACKUP]:[])])if(at>last&&at<=now)due.push({a,o,kind:at===+o?'main':'backup'})}
+    if(due.length)openRing(due[0])}
+  last=now;if(view==='home'&&!ringing)renderHome(true);if(ringing)$('#rclock')&&($('#rclock').textContent=hm(new Date()))},1000);
+
+function openRing(f){ringing=f;view='ring';startSound(f.a);render()}
+function wake(){const f=ringing;stopSound();done.add(key(f.a,f.o));if(!f.a.days.length)f.a.on=false;ringing=null;view='home';save();toast='Geschafft. '+hm(new Date())+'. Backup-Alarm entfernt.';render()}
+function snooze(){stopSound();ringing=null;view='home';toast='Alarm gestoppt, ohne „Ich bin wach“. Der Backup-Alarm bleibt geplant.';render()}
+
+// Screens
+function renderHome(tick){
+  const n=nextRing(),scr=$('#screen'),y=scr.scrollTop;
+  const card=n?`<div class="card" data-edit="${esc(n.a.id)}" role="button" tabindex="0"><div class="over">Nächster Alarm</div><div class="big">${hm(n.o)}</div>
+    <div class="muted">${dayLabel(n.o)}${n.a.label?' · '+esc(n.a.label):''}</div><div class="bar"><i style="width:${Math.max(4,Math.min(100,100-(n.o-Date.now())/432e3))}%"></i></div>
+    <div class="small muted">Noch ${dur(n.o-Date.now())} Schlaf</div><div class="chips"><span class="chip">${LEVEL[n.a.level]}</span>${n.a.partner!=='off'?'<span class="chip">Partner</span>':''}${n.a.backup?'<span class="chip">Backup</span>':''}</div></div>`
+    :`<div class="card"><div class="over">Nächster Alarm</div><h1 style="margin-top:10px">Kein Alarm aktiv</h1><div class="muted">Leg deinen ersten Alarm an. Wach! plant ihn mit Backup, damit er sicher klingelt.</div></div>`;
+  const head=!n?'Wann willst du aufstehen?':dayLabel(n.o)==='Morgen'?'Bereit für morgen?':dayLabel(n.o)==='Heute'?'Gleich geht’s los.':'Dein nächster Alarm steht.';
+  scr.innerHTML=`<div class="muted" style="margin-top:12px">${greeting()}</div><h1>${head}</h1><span class="pill ${n?'':'off'}">${n?'Alarm aktiv':'Kein Alarm'}</span>
+    ${toast?`<div class="toast">${esc(toast)}</div>`:''}${card}
+    <button class="check" id="check"><span style="flex:1"><b>Alarm-Check</b><br><span class="small muted">${ctx?'Ton bereit. Lass diesen Tab offen.':'Tippe hier, um Ton und Test-Alarm vorzubereiten.'}</span></span><span class="dot ${ctx?'':'warn'}">${ctx?'✓':'!'}</span></button>
+    ${alarms.length?'<h3 style="margin:24px 0 4px">Deine Alarme</h3>':''}
+    ${alarms.map(a=>`<div class="row ${a.on?'':'dis'}" data-edit="${esc(a.id)}"><div><div class="t">${pad(a.h)}:${pad(a.m)}</div><div class="small muted">${a.label?esc(a.label)+' · ':''}${esc(repeatText(a))}</div></div>
+      <button class="tog ${a.on?'on':''}" data-tog="${esc(a.id)}" aria-label="Alarm aktiv" aria-pressed="${a.on}"></button></div>`).join('')}`;
+  scr.scrollTop=y;
+  if(!tick)$('#dock').innerHTML=`<button class="primary" id="add">+&nbsp; Alarm hinzufügen</button>`;
+}
+function renderCheck(){
+  $('#screen').innerHTML=`<div class="top"><button class="link" id="back">‹ Zurück</button><b>Alarm-Check</b><span style="width:60px"></span></div>
+    ${[['Ton im Browser',ctx?'Bereit. Der Ton spielt, solange dieser Tab offen ist.':'Wird mit dem ersten Tippen aktiviert.',ctx?'':'warn'],
+       ['Tab offen lassen','Ein geschlossener Tab kann nicht wecken. In der iOS-App übernimmt das der Systemalarm.','warn'],
+       ['Backup-Alarm','Klingelt 5 Minuten nach dem Alarm, falls du nicht „Ich bin wach“ tippst.',''],
+       ['Alle Alarme geplant',fires(Date.now()).length+' Termine inkl. Backup in den nächsten 14 Tagen.','']]
+     .map(c=>`<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="dot ${c[2]}">${c[2]?'!':'✓'}</span><div><b>${c[0]}</b><div class="small muted">${c[1]}</div></div></div>`).join('')}
+    <div class="sec"><span class="over">Test</span><p class="small muted">Plane einen Alarm und warte. So siehst du, dass Wach! wirklich klingelt.</p>
+    <button class="secondary" id="t60">⏰&nbsp; Test-Alarm in 1 Minute</button><div style="height:10px"></div><button class="secondary" id="t10">Test-Alarm in 10 Sekunden</button>
+    ${toast?`<p class="small" style="color:var(--lime)">${esc(toast)}</p>`:''}</div>`;
+  $('#dock').innerHTML=`<button class="primary" id="back2">Alles ist bereit</button>`;
+}
+function renderEdit(){
+  const a=draft,isNew=!alarms.some(x=>x.id===a.id);
+  const preset=PRESETS.find(p=>p[1].length===a.days.length&&p[1].every(d=>a.days.includes(d)));
+  const once=!a.days.length,ot=onceDate();
+  const sleep=(once?ot:occurrences({...a,on:true},new Date(),new Date(Date.now()+8*864e5))[0]||ot)-Date.now();
+  $('#screen').innerHTML=`<div class="top"><button class="link" id="cancel">Abbrechen</button><b>${isNew?'Neuer Alarm':'Alarm bearbeiten'}</b><span style="width:70px"></span></div>
+    <input class="timein" type="time" id="time" value="${pad(a.h)}:${pad(a.m)}" aria-label="Weckzeit">
+    <div class="sec"><span class="over">Wiederholung</span><div class="chips" style="margin:0">${PRESETS.map((p,i)=>`<button class="chip ${preset===p||(i===0&&once)?'on':''}" data-preset="${i}">${p[0]}</button>`).join('')}<span class="chip ${!once&&!preset?'on':''}">Eigene</span></div>
+      ${once?`<p class="small muted">Klingelt einmal: ${dayLabel(ot)}, ${hm(ot)}.</p>`:`<div class="days">${DAYS.map(d=>`<button class="${a.days.includes(d)?'on':''}" data-day="${d}">${DN[d]}</button>`).join('')}</div>`}</div>
+    <div class="sec"><span class="over">Bezeichnung</span><input class="txt" id="label" maxlength="40" placeholder="z. B. Arbeit" value="${esc(a.label)}"></div>
+    <div class="sec"><span class="over">Ton</span>${Object.entries(SOUNDS).map(([k,s])=>`<div class="row" style="cursor:default"><button class="chip ${a.sound===k?'on':''}" data-sound="${k}">${a.sound===k?'✓ ':''}${s[0]}</button><button class="chip" style="margin-left:auto" data-prev="${k}">▶ Vorschau</button></div>`).join('')}</div>
+    <div class="sec"><span class="over">Weckstufe</span><div class="seg">${Object.entries(LEVEL).map(([k,v])=>`<button class="${a.level===k?'on':''}" data-level="${k}">${v}</button>`).join('')}</div><p class="small muted">${LEVELSUB[a.level]}</p></div>
+    <div class="sec"><span class="over">Partner-Modus</span><div class="seg">${Object.entries(PARTNER).map(([k,v])=>`<button class="${a.partner===k?'on':''}" data-partner="${k}">${v}</button>`).join('')}</div></div>
+    <div class="card" style="display:flex;gap:14px;align-items:center"><div><b>Backup-Alarm</b><div class="small muted">Klingelt 5 Minuten später noch einmal, falls du wieder einschläfst.</div></div><button class="tog ${a.backup?'on':''}" id="bk" aria-label="Backup-Alarm" aria-pressed="${a.backup}"></button></div>
+    ${sleep<4*36e5?`<p class="small" style="color:var(--warn)">Nur ${dur(sleep)} bis zum Alarm. Der Alarm klingelt trotzdem.</p>`:''}
+    ${!once&&!a.days.length?'':''}${isNew?'':'<button class="secondary danger" id="del">Alarm löschen</button>'}`;
+  $('#dock').innerHTML=`<button class="primary" id="save" ${!once||ot?'':'disabled'}>Alarm speichern</button>`;
+}
+function onceDate(){const d=new Date();d.setHours(draft.h,draft.m,0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d}
+function renderRing(){
+  const f=ringing,a=f.a;
+  $('#screen').innerHTML=`<div class="ring"><div style="color:var(--lime);font-weight:800;font-size:22px">${hm(f.o)}</div><div style="font-size:46px;font-weight:900;line-height:1.05">${f.kind==='backup'?'Backup-Alarm!':'Aufstehen!'}</div>
+    <div class="muted">${a.label?esc(a.label):'Zeit, wach zu werden.'}</div><div class="clock" id="rclock">${hm(new Date())}</div>
+    ${a.backup&&f.kind==='main'?`<p class="small muted">↻ Backup-Alarm um ${hm(new Date(+f.o+BACKUP))} ist bereit.</p>`:''}
+    <button class="primary" id="wake">☀ Ich bin wach</button><button class="link" id="snooze" style="margin-top:6px">Schlummern (nur Test)</button>
+    ${a.partner!=='off'?`<p class="small" style="color:var(--lime);text-align:center">Partner-Modus aktiv · ${a.partner==='vibration'?'Nur Vibration':'Kopfhörer'}</p>`:''}</div>`;
+  $('#dock').innerHTML='';
+}
+function render(){const s=$('#screen');s.style.padding=view==='ring'?'0':'';
+  ({home:renderHome,check:renderCheck,edit:renderEdit,ring:renderRing})[view]();if(view!=='home'&&view!=='ring')s.scrollTop=0}
+function newAlarm(){return{id:Math.random().toString(36).slice(2),h:6,m:30,days:[1,2,3,4,5],on:true,label:'',sound:'aufbruch',level:'normal',partner:'off',backup:true}}
+function addTest(sec){unlock();const t=new Date(Math.floor((Date.now()+sec*1000)/1000)*1000);
+  alarms.push({...newAlarm(),h:t.getHours(),m:t.getMinutes(),days:[],at:+t,label:'Test-Alarm'});save();toast=`Test-Alarm um ${t.toLocaleTimeString('de-DE')} geplant. Tab offen lassen.`;view='home';render()}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-edit]');if(!t)return;unlock();
+  const id=t.id,d=t.dataset;
+  if(d.tog){const a=alarms.find(x=>x.id===d.tog);a.on=!a.on;if(a.on&&!a.days.length&&a.at<Date.now()){const n=new Date();n.setHours(a.h,a.m,0,0);if(n<=new Date())n.setDate(n.getDate()+1);a.at=+n}save();render();return}
+  if(d.edit){draft={...alarms.find(x=>x.id===d.edit)};draft.days=[...draft.days];view='edit';render();return}
+  if(id==='add'){draft=newAlarm();view='edit';toast='';render()}
+  else if(id==='check'){view='check';toast='';render()}
+  else if(id==='back'||id==='back2'||id==='cancel'){view='home';render()}
+  else if(id==='t60')addTest(60);else if(id==='t10')addTest(10);
+  else if(d.preset){draft.days=[...PRESETS[d.preset][1]];render()}
+  else if(d.day){const n=+d.day;draft.days=draft.days.includes(n)?draft.days.filter(x=>x!==n):[...draft.days,n];render()}
+  else if(d.sound){draft.sound=d.sound;render()}else if(d.prev)startSound({...draft,sound:d.prev,partner:'off',level:'hard'},true)
+  else if(d.level){draft.level=d.level;render()}else if(d.partner){draft.partner=d.partner;render()}
+  else if(id==='bk'){draft.backup=!draft.backup;render()}
+  else if(id==='del'){alarms=alarms.filter(x=>x.id!==draft.id);save();view='home';toast='Alarm gelöscht.';render()}
+  else if(id==='save'){stopSound();const a={...draft,on:true};if(!a.days.length)a.at=+onceDate();
+    const i=alarms.findIndex(x=>x.id===a.id);i<0?alarms.push(a):alarms[i]=a;alarms.sort((x,y)=>x.h*60+x.m-(y.h*60+y.m));save();toast='';view='home';render()}
+  else if(id==='wake')wake();else if(id==='snooze')snooze();
+});
+document.addEventListener('input',e=>{if(e.target.id==='label')draft.label=e.target.value.slice(0,40)});
+document.addEventListener('change',e=>{if(e.target.id==='time'&&e.target.value){const[h,m]=e.target.value.split(':').map(Number);draft.h=h;draft.m=m;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.edit)e.target.click()});
+render();setTimeout(()=>{$('#splash').style.opacity=0;setTimeout(()=>$('#splash').remove(),300)},800);
+}
+</script>
+</body>
+</html>

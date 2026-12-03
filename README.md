@@ -10,6 +10,7 @@ Schritt 1 und 2 der Build-Reihenfolge:
 - Alarm-Engine: Planung mit Backup-Alarm, AlarmKit-Systemalarme (iOS 26+) mit Benachrichtigungs-Fallback,
   Abgleich und Reparatur verlorener Alarme, Zeitumstellung, Weckton im Vordergrund, Alarm-Check
 - Home, Alarm-Editor, Alarm-Check mit Test-Alarm, Weckscreen
+- Browser-Prototyp zum Durchklicken: [`web/index.html`](web/index.html) (einfach im Browser öffnen)
 
 ## Bauen
 
