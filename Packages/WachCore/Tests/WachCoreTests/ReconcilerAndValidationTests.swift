@@ -80,8 +80,9 @@ final class ValidationTests: XCTestCase {
         let alarm = Alarm(time: now.addingTimeInterval(3 * 3600))
         let v = AlarmValidation.validate(alarm, now: now, planner: planner)
         XCTAssertTrue(v.isValid)
-        XCTAssertEqual(v.hints, [.shortSleep(3 * 3600)])
-        XCTAssertEqual(v.shortSleep, 3 * 3600)
+        let expected: TimeInterval = 3 * 3600
+        XCTAssertEqual(v.hints, [AlarmHint.shortSleep(expected)])
+        XCTAssertEqual(v.shortSleep, expected)
     }
 
     func testRepeatPresetDetection() {
