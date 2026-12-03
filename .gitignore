@@ -1,0 +1,17 @@
+# Xcode (das Projekt wird aus project.yml erzeugt)
+Wach.xcodeproj/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+build/
+
+# SwiftPM
+.build/
+.swiftpm/
+Package.resolved
+
+.DS_Store
+
+# Von XcodeGen aus project.yml erzeugt
+Wach/Info.plist
+Wach/Wach.entitlements
