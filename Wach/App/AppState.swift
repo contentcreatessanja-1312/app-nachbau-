@@ -51,12 +51,11 @@ final class AppState: ObservableObject {
     private var didCheckReregister = false
     private var cancellables: Set<AnyCancellable> = []
 
-    init(settings: SettingsStore = SettingsStore(),
-         store: AlarmStore = AlarmStore(),
-         results: ResultStore = ResultStore()) {
+    init(settings: SettingsStore? = nil, store: AlarmStore? = nil, results: ResultStore? = nil) {
+        let settings = settings ?? SettingsStore()
         self.settings = settings
-        self.store = store
-        self.results = results
+        self.store = store ?? AlarmStore()
+        self.results = results ?? ResultStore()
         purchases = PurchaseManager()
         scheduler = AlarmScheduler(settings: settings)
         onboardingDone = settings.onboardingDone
@@ -65,8 +64,8 @@ final class AppState: ObservableObject {
         scheduler.calendarProvider = { settingsStore.alarmCalendar }
 
         // Änderungen der Unterobjekte an die Oberfläche durchreichen.
-        for publisher in [store.objectWillChange.eraseToAnyPublisher(),
-                          results.objectWillChange.eraseToAnyPublisher(),
+        for publisher in [self.store.objectWillChange.eraseToAnyPublisher(),
+                          self.results.objectWillChange.eraseToAnyPublisher(),
                           purchases.objectWillChange.eraseToAnyPublisher(),
                           scheduler.objectWillChange.eraseToAnyPublisher(),
                           reliability.objectWillChange.eraseToAnyPublisher()] {
