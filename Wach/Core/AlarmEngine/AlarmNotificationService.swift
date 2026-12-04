@@ -26,7 +26,7 @@ final class AlarmNotificationService {
 
     func registerCategories() {
         let start = UNNotificationAction(identifier: Self.startMissionAction,
-                                         title: "Aufstehen",
+                                         title: tr("Aufstehen", "Get up"),
                                          options: [.foreground])
         let alarm = UNNotificationCategory(identifier: Self.alarmCategory,
                                            actions: [start],
@@ -64,8 +64,8 @@ final class AlarmNotificationService {
 
         switch fire.kind {
         case .preWake:
-            content.title = "Sanftes Aufwachen"
-            content.body = "In 30 Minuten klingelt dein Alarm (\(time))."
+            content.title = tr("Sanftes Aufwachen", "Gentle wake-up")
+            content.body = tr("In 30 Minuten klingelt dein Alarm (\(time)).", "Your alarm rings in 30 minutes (\(time)).")
             // Leiser, weicher Ton; im Partner-Modus nur Haptik.
             content.sound = alarm.partnerMode == .off
                 ? UNNotificationSound(named: UNNotificationSoundName("wach_morgenlicht.wav"))
@@ -73,16 +73,25 @@ final class AlarmNotificationService {
             content.interruptionLevel = .active
             content.categoryIdentifier = Self.noticeCategory
         case .notice:
-            content.title = "Gleich geht’s los"
-            content.body = "Dein Alarm startet in 2 Minuten."
+            content.title = tr("Gleich geht’s los", "Almost time")
+            content.body = tr("Dein Alarm startet in 2 Minuten.", "Your alarm starts in 2 minutes.")
             content.sound = nil
             content.interruptionLevel = .active
             content.categoryIdentifier = Self.noticeCategory
-        case .main, .echo, .backup:
-            content.title = fire.kind == .backup ? "Backup-Alarm \(fire.index) · \(time)" : "Aufstehen! · \(time)"
-            content.body = alarm.label.isEmpty
-                ? "Tippe, um den Alarm mit deiner Mission zu beenden."
-                : "\(alarm.label) · Tippe, um den Alarm zu beenden."
+        case .main, .echo, .backup, .verify:
+            switch fire.kind {
+            case .backup: content.title = tr("Backup-Alarm \(fire.index) · \(time)", "Backup alarm \(fire.index) · \(time)")
+            case .verify: content.title = tr("Bist du wirklich wach?", "Are you really awake?")
+            default: content.title = tr("Aufstehen! · \(time)", "Get up! · \(time)")
+            }
+            if fire.kind == .verify {
+                content.body = tr("Du hast die Wach-Bestätigung verpasst. Tippe und bestätige.",
+                                  "You missed the wake check. Tap to confirm.")
+            } else {
+                content.body = alarm.label.isEmpty
+                    ? tr("Tippe, um den Alarm mit deiner Mission zu beenden.", "Tap to end the alarm with your mission.")
+                    : tr("\(alarm.label) · Tippe, um den Alarm zu beenden.", "\(alarm.label) · Tap to end the alarm.")
+            }
             content.sound = Self.sound(for: alarm, audible: fire.kind == .backup && fire.index >= 2)
             // Durchbricht den Fokus, wenn der Nutzer zeitkritische Mitteilungen erlaubt.
             content.interruptionLevel = .timeSensitive
@@ -121,8 +130,9 @@ final class AlarmNotificationService {
         center.removePendingNotificationRequests(withIdentifiers: [Self.maintenanceIdentifier])
         guard let date, date > Date() else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Wach! braucht dich kurz"
-        content.body = "Öffne die App einmal, damit deine nächsten Alarme sicher geplant bleiben."
+        content.title = tr("Wach! braucht dich kurz", "Wach! needs you for a moment")
+        content.body = tr("Öffne die App einmal, damit deine nächsten Alarme sicher geplant bleiben.",
+                          "Open the app once so your next alarms stay safely scheduled.")
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)

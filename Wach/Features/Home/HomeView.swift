@@ -29,6 +29,12 @@ struct HomeView: View {
                     AlarmCheckCard(status: state.reliability.overall, checks: state.reliability.checks) {
                         showCheck = true
                     }
+
+                    HomeStatsRow(stats: state.stats)
+
+                    if state.access.routineAvailable {
+                        RoutineCard()
+                    }
                 }
                 .padding(.horizontal, WachSpacing.screenHorizontal)
                 .padding(.top, 12)
@@ -38,7 +44,7 @@ struct HomeView: View {
             .refreshable { await state.refresh() }
         }
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "Alarm hinzufügen", systemImage: "plus") { editing = .new }
+            PrimaryButton(title: tr("Alarm hinzufügen", "Add alarm"), systemImage: "plus") { editing = .new }
                 .padding(.horizontal, WachSpacing.screenHorizontal)
                 .padding(.top, 12)
                 .padding(.bottom, 8)
@@ -65,22 +71,22 @@ struct HomeView: View {
                 .font(.system(.title, weight: .bold))
                 .foregroundStyle(Color.wachText)
             if state.nextRing != nil {
-                StatusPill(text: "Alarm aktiv")
+                StatusPill(text: tr("Alarm aktiv", "Alarm on"))
             } else {
-                StatusPill(text: "Kein Alarm", color: .wachTextSecondary)
+                StatusPill(text: tr("Kein Alarm", "No alarm"), color: .wachTextSecondary)
             }
         }
         .padding(.top, 8)
     }
 
     private var headline: String {
-        guard let next = state.nextRing else { return "Wann willst du aufstehen?" }
+        guard let next = state.nextRing else { return tr("Wann willst du aufstehen?", "When do you want to get up?") }
         let calendar = Calendar.current
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()),
            calendar.isDate(next.date, inSameDayAs: tomorrow) {
-            return "Bereit für morgen?"
+            return tr("Bereit für morgen?", "Ready for tomorrow?")
         }
-        return calendar.isDateInToday(next.date) ? "Gleich geht’s los." : "Dein nächster Alarm steht."
+        return calendar.isDateInToday(next.date) ? tr("Gleich geht’s los.", "Almost time.") : tr("Dein nächster Alarm steht.", "Your next alarm is set.")
     }
 
     private func bannerView(_ text: String) -> some View {
@@ -93,7 +99,7 @@ struct HomeView: View {
             } label: {
                 Image(systemName: "xmark").foregroundStyle(Color.wachTextSecondary)
             }
-            .accessibilityLabel("Hinweis schließen")
+            .accessibilityLabel(tr("Hinweis schließen", "Dismiss"))
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.wachWarning.opacity(0.12)))
@@ -130,7 +136,7 @@ struct AlarmCheckCard: View {
         Button(action: action) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Alarm-Check")
+                    Text(tr("Alarm-Check", "Alarm check"))
                         .font(WachFont.bodyStrong)
                         .foregroundStyle(Color.wachText)
                     Text(summary)
@@ -145,15 +151,15 @@ struct AlarmCheckCard: View {
             .background(RoundedRectangle(cornerRadius: WachSpacing.cardRadius, style: .continuous).fill(Color.wachCardLight))
         }
         .buttonStyle(PressableStyle())
-        .accessibilityHint("Öffnet den Alarm-Check")
+        .accessibilityHint(tr("Öffnet den Alarm-Check", "Opens the alarm check"))
     }
 
     private var summary: String {
         let problems = checks.filter { $0.status != .ok }
-        if checks.isEmpty { return "Wird geprüft …" }
-        if problems.isEmpty { return "Alles ist bereit." }
+        if checks.isEmpty { return tr("Wird geprüft …", "Checking …") }
+        if problems.isEmpty { return tr("Alles ist bereit.", "Everything is ready.") }
         if problems.count == 1 { return problems[0].title }
-        return "\(problems.count) Dinge brauchen Aufmerksamkeit."
+        return tr("\(problems.count) Dinge brauchen Aufmerksamkeit.", "\(problems.count) things need attention.")
     }
 }
 
@@ -188,9 +194,9 @@ struct StatusIcon: View {
 
     private var label: String {
         switch status {
-        case .ok: return "Bereit"
-        case .warning: return "Braucht Aufmerksamkeit"
-        case .critical: return "Alarm gefährdet"
+        case .ok: return tr("Bereit", "Ready")
+        case .warning: return tr("Braucht Aufmerksamkeit", "Needs attention")
+        case .critical: return tr("Alarm gefährdet", "Alarm at risk")
         }
     }
 }

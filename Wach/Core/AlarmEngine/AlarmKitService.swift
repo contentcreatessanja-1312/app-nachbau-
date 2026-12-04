@@ -43,11 +43,15 @@ final class AlarmKitService: SystemAlarms {
     func schedule(_ fire: PlannedFire, alarm: WachCore.Alarm) async throws -> UUID {
         let id = DeterministicUUID.make(from: fire.identifier)
 
-        let stop = AlarmButton(text: "Stopp", textColor: .white, systemImageName: "stop.fill")
-        let start = AlarmButton(text: "Aufstehen", textColor: .black, systemImageName: "sun.max.fill")
-        let title: LocalizedStringResource = fire.kind == .backup
-            ? LocalizedStringResource(stringLiteral: "Backup-Alarm \(fire.index)")
-            : LocalizedStringResource(stringLiteral: alarm.label.isEmpty ? "Aufstehen!" : alarm.label)
+        let stop = AlarmButton(text: LocalizedStringResource(stringLiteral: tr("Stopp", "Stop")), textColor: .white, systemImageName: "stop.fill")
+        let start = AlarmButton(text: LocalizedStringResource(stringLiteral: tr("Aufstehen", "Get up")), textColor: .black, systemImageName: "sun.max.fill")
+        let text: String
+        switch fire.kind {
+        case .backup: text = tr("Backup-Alarm \(fire.index)", "Backup alarm \(fire.index)")
+        case .verify: text = tr("Bist du wirklich wach?", "Are you really awake?")
+        default: text = alarm.label.isEmpty ? tr("Aufstehen!", "Get up!") : alarm.label
+        }
+        let title = LocalizedStringResource(stringLiteral: text)
         let alert = AlarmPresentation.Alert(title: title,
                                             stopButton: stop,
                                             secondaryButton: start,

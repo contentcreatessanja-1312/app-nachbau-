@@ -35,6 +35,8 @@ public struct WakeFlow: Equatable, Sendable {
     public static let failuresBeforeEasier = 3
 
     public let missionCount: Int
+    /// Zeitlimit der aktuellen Mission (Rechnen 60 s, Memory 90 s, Kamera- und Bewegungsmissionen länger).
+    public var timeLimit: TimeInterval = WakeFlow.missionTimeLimit
     public let missionType: MissionType
     public let ringStartedAt: Date
     public private(set) var phase: Phase
@@ -48,8 +50,8 @@ public struct WakeFlow: Equatable, Sendable {
     public private(set) var missionStartedAt: Date
     public private(set) var finishedAt: Date?
 
-    public init(wakeLevel: WakeLevel, missionType: MissionType = .math, ringStartedAt: Date) {
-        missionCount = wakeLevel.missionCount
+    public init(wakeLevel: WakeLevel, missionType: MissionType = .math, ringStartedAt: Date, missionCount: Int? = nil) {
+        self.missionCount = max(1, missionCount ?? wakeLevel.missionCount)
         self.missionType = missionType
         self.ringStartedAt = ringStartedAt
         phase = .mission(index: 0)
@@ -66,10 +68,15 @@ public struct WakeFlow: Equatable, Sendable {
 
     /// Sekunden bis zum Ablauf der aktuellen Mission.
     public func remainingTime(at now: Date) -> TimeInterval {
-        max(0, Self.missionTimeLimit - now.timeIntervalSince(missionStartedAt))
+        max(0, timeLimit - now.timeIntervalSince(missionStartedAt))
     }
 
     @discardableResult
+    /// Startet die aktuelle Mission neu (z. B. Wechsel zur barrierefreien Alternative), ohne Fehlversuch.
+    public mutating func restartMissionTimer(at now: Date) {
+        missionStartedAt = now
+    }
+
     public mutating func handle(_ event: Event, at now: Date) -> Effect {
         guard case .mission(let index) = phase else { return .ignored }
 

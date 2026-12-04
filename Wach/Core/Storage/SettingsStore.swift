@@ -62,6 +62,132 @@ final class SettingsStore {
         return nil
     }
 
+    // MARK: App-Zustand
+
+    private func codable<T: Codable>(_ key: String) -> T? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private func setCodable<T: Codable>(_ value: T?, _ key: String) {
+        defaults.set(value.flatMap { try? JSONEncoder().encode($0) }, forKey: key)
+    }
+
+    var onboardingDone: Bool {
+        get { defaults.bool(forKey: "app.onboardingDone") }
+        set { defaults.set(newValue, forKey: "app.onboardingDone") }
+    }
+
+    /// Erster Start (für die 72-Stunden-Regel der Paywall).
+    var installDate: Date {
+        if let date = defaults.object(forKey: "app.installDate") as? Date { return date }
+        let now = Date()
+        defaults.set(now, forKey: "app.installDate")
+        return now
+    }
+
+    var paywallShown: Bool {
+        get { defaults.bool(forKey: "app.paywallShown") }
+        set { defaults.set(newValue, forKey: "app.paywallShown") }
+    }
+
+    /// Missionen mit Priorität, Status und letzter Nutzung (Spec 8).
+    var missions: [Mission] {
+        get { MissionCatalog.merged(codable("missions.list") ?? []) }
+        set { setCodable(newValue, "missions.list") }
+    }
+
+    /// Zuletzt verwendete Missionstypen, neueste zuerst.
+    var recentMissions: [MissionType] {
+        get { codable("missions.recent") ?? [] }
+        set { setCodable(Array(newValue.prefix(6)), "missions.recent") }
+    }
+
+    /// Vierstelliger Code für die Mission „Code eingeben“.
+    var wakeCode: String? {
+        get { defaults.string(forKey: "missions.wakeCode") }
+        set { defaults.set(newValue, forKey: "missions.wakeCode") }
+    }
+
+    /// Alarme, deren Ergebnisse nicht in die Statistik zählen (Test-Alarme).
+    var testAlarmIDs: Set<UUID> {
+        get { Set(codable("app.testAlarmIDs") ?? [UUID]()) }
+        set { setCodable(Array(newValue), "app.testAlarmIDs") }
+    }
+
+    // MARK: Standardwerte für neue Alarme (Einstellungen)
+
+    struct AlarmDefaults: Codable, Equatable {
+        var soundName = Alarm.defaultSoundName
+        var wakeLevel: WakeLevel = .normal
+        var partnerMode: PartnerMode = .off
+        var backupEnabled = true
+        var gentleWakeEnabled = false
+        var verificationEnabled = true
+    }
+
+    var alarmDefaults: AlarmDefaults {
+        get { codable("defaults.alarm") ?? AlarmDefaults() }
+        set { setCodable(newValue, "defaults.alarm") }
+    }
+
+    // MARK: Wach-Bestätigung
+
+    struct PendingVerification: Codable, Equatable {
+        var key: OccurrenceKey
+        var round: Int
+        var failures: Int
+        /// Wann der Sicherheitsalarm klingelt.
+        var fireDate: Date
+    }
+
+    var pendingVerification: PendingVerification? {
+        get { codable("verification.pending") }
+        set { setCodable(newValue, "verification.pending") }
+    }
+
+    // MARK: Morgenroutine
+
+    struct RoutineTask: Codable, Equatable, Identifiable {
+        var id = UUID()
+        var title: String
+    }
+
+    var routineTasks: [RoutineTask] {
+        get {
+            codable("routine.tasks") ?? [
+                RoutineTask(title: tr("Wasser trinken", "Drink water")),
+                RoutineTask(title: tr("Licht an", "Lights on")),
+                RoutineTask(title: tr("5 Minuten strecken", "Stretch for 5 minutes"))
+            ]
+        }
+        set { setCodable(newValue, "routine.tasks") }
+    }
+
+    /// Erledigte Aufgaben von heute.
+    func routineDone(on day: Date, calendar: Calendar = .current) -> Set<UUID> {
+        guard let stored: [String: [UUID]] = codable("routine.done") else { return [] }
+        return Set(stored[Self.dayKey(day, calendar)] ?? [])
+    }
+
+    func setRoutineDone(_ ids: Set<UUID>, on day: Date, calendar: Calendar = .current) {
+        // Nur den heutigen Tag behalten.
+        setCodable([Self.dayKey(day, calendar): Array(ids)], "routine.done")
+    }
+
+    private static func dayKey(_ day: Date, _ calendar: Calendar) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: day)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    /// Alles löschen („App zurücksetzen“).
+    func resetAll() {
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix("engine.") || key.hasPrefix("time.") || key.hasPrefix("app.") || key.hasPrefix("missions.")
+            || key.hasPrefix("defaults.") || key.hasPrefix("verification.") || key.hasPrefix("routine.") || key.hasPrefix("privacy.") {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     // MARK: Zeitzone
 
     enum TimeZonePolicy: String {

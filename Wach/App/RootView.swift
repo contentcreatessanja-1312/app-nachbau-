@@ -1,27 +1,34 @@
 import SwiftUI
 
-/// Tab-Navigation (Spec 6). Insights und Einstellungen folgen in Phase 9.
+/// Tab-Navigation (Spec 6): Home, Alarme, Insights, Einstellungen.
 struct RootView: View {
     @EnvironmentObject private var state: AppState
 
     var body: some View {
-        TabView {
+        TabView(selection: $state.selectedTab) {
             HomeView()
                 .tabItem { Label("Home", systemImage: "sun.max.fill") }
+                .tag(AppState.Tab.home)
             AlarmListView()
-                .tabItem { Label("Alarme", systemImage: "alarm.fill") }
+                .tabItem { Label(tr("Alarme", "Alarms"), systemImage: "alarm.fill") }
+                .tag(AppState.Tab.alarms)
+            InsightsView()
+                .tabItem { Label("Insights", systemImage: "chart.bar.fill") }
+                .tag(AppState.Tab.insights)
+            SettingsView(purchases: state.purchases)
+                .tabItem { Label(tr("Einstellungen", "Settings"), systemImage: "gearshape.fill") }
+                .tag(AppState.Tab.settings)
         }
-        .confirmationDialog(timeZoneTitle, isPresented: timeZoneBinding, titleVisibility: .visible) {
-            Button("Ortszeit") { Task { await state.answerTimeZone(useLocal: true) } }
-            Button("Heimatzeit") { Task { await state.answerTimeZone(useLocal: false) } }
+        .confirmationDialog(tr("Neue Zeitzone", "New time zone"), isPresented: timeZoneBinding, titleVisibility: .visible) {
+            Button(tr("Ortszeit", "Local time")) { Task { await state.answerTimeZone(useLocal: true) } }
+            Button(tr("Heimatzeit", "Home time")) { Task { await state.answerTimeZone(useLocal: false) } }
         } message: {
             if let question = state.timeZoneQuestion {
-                Text("Du bist jetzt in „\(question.localName)“. Sollen deine Alarme nach Ortszeit klingeln oder in der Heimatzeit (\(question.homeName)) bleiben?")
+                Text(tr("Du bist jetzt in „\(question.localName)“. Sollen deine Alarme nach Ortszeit klingeln oder in der Heimatzeit (\(question.homeName)) bleiben?",
+                        "You are now in “\(question.localName)”. Should your alarms follow local time or stay in home time (\(question.homeName))?"))
             }
         }
     }
-
-    private var timeZoneTitle: String { "Neue Zeitzone" }
 
     private var timeZoneBinding: Binding<Bool> {
         Binding(get: { state.timeZoneQuestion != nil },

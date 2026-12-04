@@ -12,6 +12,9 @@ public enum FireKind: String, Codable, CaseIterable, Sendable {
     case echo
     /// Backup-Kette: Backup 1 nach 5, Backup 2 nach 10 Minuten (Index 1 und 2).
     case backup
+    /// Sicherheitsalarm der Wach-Bestätigung: klingelt, wenn die Bestätigung ausbleibt
+    /// (Index = Runde 1, 2, …). Wird nicht vom Planer erzeugt, sondern vom Weckfluss.
+    case verify
 
     /// Öffnet dieser Termin den Weckfluss? Vorwarnungen tun das nicht.
     public var rings: Bool { self != .notice && self != .preWake }
@@ -23,6 +26,7 @@ public enum FireKind: String, Codable, CaseIterable, Sendable {
         case .main: return 1
         case .echo: return 2
         case .backup: return 3
+        case .verify: return 4
         }
     }
 }

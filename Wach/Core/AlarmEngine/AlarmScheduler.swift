@@ -141,7 +141,16 @@ final class AlarmScheduler: ObservableObject {
         self.delivery = delivery
 
         let plan = planner(for: delivery).plan(alarms, now: now, excluding: settings.doneOccurrences)
-        let alarmsByID = Dictionary(alarms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var alarmsByID = Dictionary(alarms.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // Sicherheitsalarm der Wach-Bestätigung (Spec 9) gehört zum Soll-Plan, solange sie aussteht.
+        var plannedFires = plan.fires
+        if let pending = settings.pendingVerification, pending.fireDate > now.addingTimeInterval(-60) {
+            plannedFires.append(PlannedFire(alarmID: pending.key.alarmID, occurrence: pending.key.occurrence,
+                                            kind: .verify, index: pending.round, fireDate: pending.fireDate))
+            if alarmsByID[pending.key.alarmID] == nil {
+                alarmsByID[pending.key.alarmID] = Alarm(id: pending.key.alarmID, time: pending.key.occurrence)
+            }
+        }
         let useSystemAlarms = delivery == .alarmKit && systemAlarms != nil
 
         // Ist-Zustand beim System.
@@ -163,10 +172,10 @@ final class AlarmScheduler: ObservableObject {
         // Soll-Zustand je Kanal.
         let wantsKit: (PlannedFire) -> Bool = { useSystemAlarms && $0.kind.rings }
         let previous = settings.scheduledIdentifiers
-        let notificationResult = AlarmReconciler.reconcile(plan: plan.fires.filter { !wantsKit($0) },
+        let notificationResult = AlarmReconciler.reconcile(plan: plannedFires.filter { !wantsKit($0) },
                                                           pending: pendingNotifications,
                                                           previouslyScheduled: previous)
-        let kitResult = AlarmReconciler.reconcile(plan: plan.fires.filter(wantsKit),
+        let kitResult = AlarmReconciler.reconcile(plan: plannedFires.filter(wantsKit),
                                                  pending: pendingKit,
                                                  previouslyScheduled: previous)
         let allPending = pendingNotifications.union(pendingKit)
@@ -214,13 +223,13 @@ final class AlarmScheduler: ObservableObject {
         let finalKitIDs = systemAlarms?.scheduledIDs() ?? []
         kitMap = kitMap.filter { key, _ in UUID(uuidString: key).map { finalKitIDs.contains($0) } ?? false }
         let finalPending = finalNotifications.union(kitMap.values)
-        let missing = plan.fires.filter { !finalPending.contains($0.identifier) }
+        let missing = plannedFires.filter { !finalPending.contains($0.identifier) }
         if !missing.isEmpty && failures.isEmpty {
             failures.append("\(missing.count) Termine konnten nicht geplant werden.")
         }
 
         settings.alarmKitIDs = kitMap
-        settings.scheduledIdentifiers = Set(plan.fires.map(\.identifier)).intersection(finalPending)
+        settings.scheduledIdentifiers = Set(plannedFires.map(\.identifier)).intersection(finalPending)
         if !vanished.isEmpty {
             settings.lastRepair = .init(date: now, count: vanished.count)
         }
@@ -231,7 +240,7 @@ final class AlarmScheduler: ObservableObject {
 
         let report = Report(date: now,
                             delivery: delivery,
-                            scheduledCount: plan.fires.count - missing.count,
+                            scheduledCount: plannedFires.count - missing.count,
                             coverageEnd: plan.coverageEnd,
                             isTruncated: plan.isTruncated,
                             repairedCount: vanished.count,

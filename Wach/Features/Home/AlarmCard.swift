@@ -29,7 +29,7 @@ struct AlarmCard: View {
                     WachProgressBar(progress: 1 - remaining / Self.window)
                         .padding(.top, 4)
 
-                    Text("Noch \(DurationText.hoursMinutes(remaining)) Schlaf")
+                    Text(tr("Noch \(WachFormat.duration(remaining)) Schlaf", "\(WachFormat.duration(remaining)) of sleep left"))
                         .font(WachFont.caption)
                         .foregroundStyle(Color.wachTextSecondary)
 
@@ -41,7 +41,7 @@ struct AlarmCard: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Nächster Alarm \(WachFormat.day(date, now: context.date)) um \(WachFormat.time(date)). Noch \(DurationText.hoursMinutes(remaining)) Schlaf.")
+            .accessibilityLabel(tr("Nächster Alarm \(WachFormat.day(date, now: context.date)) um \(WachFormat.time(date)). Noch \(WachFormat.duration(remaining)) Schlaf.", "Next alarm \(WachFormat.day(date, now: context.date)) at \(WachFormat.time(date)). \(WachFormat.duration(remaining)) of sleep left."))
         }
     }
 

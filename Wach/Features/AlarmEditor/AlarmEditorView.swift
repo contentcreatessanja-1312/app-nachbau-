@@ -13,6 +13,7 @@ struct AlarmEditorView: View {
     @State private var errorMessage: String?
     @State private var isSaving = false
     @State private var confirmDelete = false
+    @State private var appliedDefaults = false
     @StateObject private var preview = SoundPreviewPlayer()
 
     init(alarm: Alarm?) {
@@ -24,6 +25,17 @@ struct AlarmEditorView: View {
     }
 
     var body: some View {
+        content
+            .onAppear {
+                guard original == nil, !appliedDefaults else { return }
+                appliedDefaults = true
+                var template = state.newAlarmTemplate(time: draft.time)
+                template.weekdays = draft.weekdays
+                draft = template
+            }
+    }
+
+    private var content: some View {
         NavigationStack {
             ZStack {
                 WachBackground()
@@ -34,6 +46,7 @@ struct AlarmEditorView: View {
                         labelSection
                         soundSection
                         wakeLevelSection
+                        missionSection
                         partnerSection
                         backupSection
                         messages
@@ -188,36 +201,65 @@ struct AlarmEditorView: View {
         }
     }
 
-    private var partnerSection: some View {
-        section("Partner-Modus") {
-            Picker("Partner-Modus", selection: $draft.partnerMode) {
-                ForEach(PartnerMode.allCases, id: \.self) { Text($0.title).tag($0) }
+    private var missionSection: some View {
+        section(tr("Missionen", "Missions")) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                ForEach(MissionCatalog.types, id: \.self) { type in
+                    let allowed = state.access.allowedMissions.contains(type)
+                    let selected = draft.missionIDs.contains(type.builtInID)
+                    Button {
+                        guard allowed else { state.showPaywall = true; return }
+                        if selected {
+                            draft.missionIDs.removeAll { $0 == type.builtInID }
+                        } else {
+                            draft.missionIDs.append(type.builtInID)
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: allowed ? type.symbol : "lock.fill")
+                            Text(type.title).lineLimit(1).minimumScaleFactor(0.8)
+                            Spacer(minLength: 0)
+                        }
+                        .font(WachFont.caption.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .foregroundStyle(selected ? Color.wachOnPrimary : (allowed ? Color.wachText : Color.wachTextSecondary))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(selected ? Color.wachPrimary : Color.wachCardLight))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityHint(allowed ? "" : tr("Teil von Wach! Plus", "Part of Wach! Plus"))
+                }
             }
-            .pickerStyle(.segmented)
-            Text(partnerHint)
+            Text(tr("Wach! wählt morgens \(draft.wakeLevel.missionCount) davon aus.",
+                    "Each morning Wach! picks \(draft.wakeLevel.missionCount) of these."))
                 .font(WachFont.caption)
                 .foregroundStyle(Color.wachTextSecondary)
         }
     }
 
-    private var partnerHint: String {
-        switch draft.partnerMode {
-        case .off: return "Der Alarm klingelt über den Lautsprecher."
-        case .vibration: return "Nur Vibration, kein Ton. Dein Partner bleibt liegen."
-        case .headphones: return "Ton über deine Kopfhörer. Ohne Kopfhörer vibriert das iPhone."
-        case .watch: return "Die Watch weckt dich am Handgelenk. Ohne Watch: Kopfhörer, sonst Vibration."
+    private var partnerSection: some View {
+        section(tr("Partner-Modus", "Partner mode")) {
+            Picker(tr("Partner-Modus", "Partner mode"), selection: $draft.partnerMode) {
+                ForEach(PartnerMode.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .disabled(!state.access.partnerModeAvailable)
+            Text(state.access.partnerModeAvailable ? draft.partnerMode.hint : tr("Teil von Wach! Plus.", "Part of Wach! Plus."))
+                .font(WachFont.caption)
+                .foregroundStyle(Color.wachTextSecondary)
         }
     }
 
     private var backupSection: some View {
         WachCard {
             VStack(spacing: 16) {
-                ToggleRow(title: "Sanftes Aufwachen",
-                          subtitle: "Leiser Ton 30 Minuten vorher, danach steigt der Alarm langsam an.",
+                ToggleRow(title: tr("Sanftes Aufwachen", "Gentle wake"),
+                          subtitle: tr("Leiser Ton 30 Minuten vorher, danach steigt der Alarm langsam an.", "Quiet tone 30 minutes before, then the alarm slowly gets louder."),
                           isOn: $draft.gentleWakeEnabled)
                 Divider().overlay(Color.wachCardLight)
-                ToggleRow(title: "Backup-Alarm",
-                          subtitle: "Klingelt nach 5 und nach 10 Minuten erneut, bis du wirklich wach bist.",
+                ToggleRow(title: tr("Backup-Alarm", "Backup alarm"),
+                          subtitle: tr("Klingelt nach 5 und nach 10 Minuten erneut, bis du wirklich wach bist.", "Rings again after 5 and 10 minutes until you're really awake."),
                           isOn: $draft.backupEnabled)
             }
         }
@@ -227,7 +269,7 @@ struct AlarmEditorView: View {
     private var messages: some View {
         let validation = AlarmValidation.validate(candidate, now: Date(), planner: AlarmPlanner())
         if let sleep = validation.shortSleep {
-            Label("Nur \(DurationText.hoursMinutes(sleep)) bis zum Alarm. Der Alarm klingelt trotzdem.",
+            Label("Nur \(WachFormat.duration(sleep)) bis zum Alarm. Der Alarm klingelt trotzdem.",
                   systemImage: "moon.zzz.fill")
                 .font(WachFont.caption)
                 .foregroundStyle(Color.wachWarning)
@@ -309,7 +351,7 @@ struct AlarmEditorView: View {
 
     private static func message(_ issue: AlarmIssue) -> String {
         switch issue {
-        case .missingMission: return "Wähle mindestens eine Mission."
+        case .missingMission: return tr("Wähle mindestens eine Mission.", "Choose at least one mission.")
         case .missingSound: return "Wähle einen Ton."
         case .oneOffInPast: return "Die Weckzeit muss in der Zukunft liegen."
         case .labelTooLong: return "Die Bezeichnung darf höchstens \(Alarm.maxLabelLength) Zeichen haben."

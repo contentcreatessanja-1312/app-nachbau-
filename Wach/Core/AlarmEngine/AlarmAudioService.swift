@@ -62,6 +62,12 @@ final class AlarmAudioService: ObservableObject {
         player?.setVolume(1, fadeDuration: 1)
     }
 
+    /// Feste Lautstärke (Wach-Bestätigung: erst leise, dann laut). Wird nicht mehr abgesenkt.
+    func setVolume(_ volume: Float) {
+        isEscalated = volume >= 1
+        player?.setVolume(volume, fadeDuration: 1)
+    }
+
     /// Während der Nutzer die Mission löst, wird der Ton leiser, aber nie still.
     func duck() {
         guard !isEscalated, let player, player.volume > 0.35 else { return }

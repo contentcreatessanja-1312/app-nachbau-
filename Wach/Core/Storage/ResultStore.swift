@@ -24,6 +24,32 @@ final class ResultStore: ObservableObject {
     func record(_ result: WakeResult) {
         var next = log
         next.record(result)
+        save(next)
+    }
+
+    func markVerified(alarmID: UUID, occurrence: Date, at date: Date) {
+        var next = log
+        next.markVerified(alarmID: alarmID, occurrence: occurrence, at: date)
+        save(next)
+    }
+
+    func clear() {
+        save(WakeResultLog())
+    }
+
+    /// CSV-Datei für „Teilen“ (Insights-Export).
+    func exportCSV() -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("wach-results.csv")
+        do {
+            try log.csv().write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            lastError = tr("Export fehlgeschlagen.", "Export failed.")
+            return nil
+        }
+    }
+
+    private func save(_ next: WakeResultLog) {
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
@@ -34,7 +60,8 @@ final class ResultStore: ObservableObject {
             lastError = nil
         } catch {
             // Das Ergebnis bleibt bis zum Beenden der App im Speicher; Wecken geht vor Statistik.
-            lastError = "Ergebnis konnte nicht gespeichert werden: \(error.localizedDescription)"
+            lastError = tr("Ergebnis konnte nicht gespeichert werden: \(error.localizedDescription)",
+                           "Result could not be saved: \(error.localizedDescription)")
         }
         log = next
     }
@@ -48,7 +75,7 @@ final class ResultStore: ObservableObject {
         } catch {
             let backup = fileURL.deletingPathExtension().appendingPathExtension("corrupt-\(Int(Date().timeIntervalSince1970)).json")
             try? FileManager.default.copyItem(at: fileURL, to: backup)
-            lastError = "Gespeicherte Ergebnisse konnten nicht gelesen werden. Eine Sicherung liegt unter \(backup.lastPathComponent)."
+            lastError = tr("Gespeicherte Ergebnisse konnten nicht gelesen werden. Eine Sicherung liegt unter \(backup.lastPathComponent).", "Saved results could not be read. A backup is at \(backup.lastPathComponent).")
         }
     }
 }
