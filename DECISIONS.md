@@ -114,3 +114,19 @@ Buttons 60 pt hoch.
 - Englische Lokalisierung. Texte sind vorerst deutsch im Code.
 - Name im Gruß („Guten Abend, Alex“): Die App fragt keinen Namen ab (kein Konto), daher nur „Guten Abend“.
 - Töne: 3 statt 8 (Aufbruch, Morgenlicht, Klar), selbst erzeugt, je 28 s. Weitere folgen.
+
+## Phasen 3–10: Weckfluss, Missionen, Bestätigung, Monetarisierung, Insights, Einstellungen
+
+- **Missionen-Auswahl** (`MissionEngine`): gewichtete Zufallsauswahl ohne Wiederholung innerhalb eines Morgens, Priorität 0…100 lernt aus Versuchen (−5 beim ersten Versuch, +10 bei mehr als 2) und aus dem Feedback „zu leicht/zu schwer“ (±15). Mindestens 3 Missionen bleiben aktiv.
+- **Barrierefreie Alternativen**: Rechnen → Multiple Choice, Schütteln → 10 Taps, Memory → 2 Paare, Licht → 10 s halten, Foto/Zahnbürste/Code → Rechnen. Ohne Kamera-Erlaubnis fällt Foto automatisch auf Rechnen zurück. Kein Alarm darf an einer fehlenden Berechtigung hängen bleiben.
+- **Fotoprüfung**: auf dem Gerät. Grün per Pixelanteil, Licht per Helligkeit (plus EXIF-BrightnessValue als Lux-Schätzung), Zahnbürste per Vision-Labels; ist Vision unsicher, fragt die App nach („Ist deine Zahnbürste auf dem Foto?“) statt den Nutzer festzuhalten. Fotos werden nie gespeichert.
+- **Wach-Bestätigung**: 5 Minuten Wartezeit, dann 60 s Fenster. Ein Sicherheitsalarm (`FireKind.verify`) wird als echter Termin geplant, damit die Prüfung auch klingelt, wenn die App beendet wird. Zweiter Fehlschlag: volle Lautstärke.
+- **Notausstieg**: 5 Sekunden halten (VoiceOver: Aktion mit Bestätigung). Beendet Alarm, Backups und Bestätigung dieses Morgens und zählt als nicht geschafft.
+- **Verpasste Weckvorgänge** werden beim nächsten Öffnen als nicht geschafft eingetragen, damit Statistik und Streak ehrlich bleiben. Test-Alarme zählen nie.
+- **Kennenlernphase statt sofortiger Paywall**: alles frei, bis 3 erfolgreiche Weckvorgänge UND 72 Stunden seit Installation erreicht sind. Danach einmalig die Paywall. Kostenlos bleiben 1 aktiver Alarm, Rechnen/Schütteln/Memory und die **Backup-Alarme** (Abweichung: Zuverlässigkeit ist kein Premium-Merkmal). Bestehende aktive Alarme werden nie automatisch abgeschaltet.
+- **StoreKit 2 statt RevenueCat**: kein externer Dienst und kein API-Schlüssel nötig; Produkte `wach.plus.monthly`, `wach.plus.yearly` (Testzeitraum nur hier), `wach.lifetime`. `Wach.storekit` für lokale Tests im Schema hinterlegt. Der Premium-Status wird zwischengespeichert, damit morgens ohne Netz nichts verloren geht.
+- **Analytics**: Opt-in, standardmäßig aus, zählt nur lokal. Es gibt in 1.0 keinen Server – die Datenschutzangaben bleiben dadurch einfach („Daten nicht erfasst“).
+- **Lokalisierung**: `tr(deutsch, englisch)` statt Localizable.strings. Beide Sprachen stehen direkt nebeneinander im Code und können nicht auseinanderlaufen. Usage-Texte über `en.lproj/InfoPlist.strings`. Einige ältere Bildschirme (Alarm-Check, Alarmliste) sind noch nur deutsch.
+- **Nutzungsbedingungen**: Apples Standard-EULA. Datenschutzerklärung in der App (Einstellungen → Datenschutz), keine erfundene Web-Adresse.
+- **Nicht in diesem Repository machbar** (Phase 10): App-Store-Connect-Einträge, TestFlight, Testpersonen, Screenshots auf Geräten, echte Preise. Die Produkt-IDs und Texte sind vorbereitet.
+- **Browser-Prototyp** (`web/index.html`): bildet alle Phasen nach, inklusive echter Planungs-, Missions- und Freischaltlogik. Käufe sind dort nur simuliert; ein Browser-Tab kann nicht wecken, wenn er geschlossen ist.
