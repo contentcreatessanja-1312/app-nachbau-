@@ -33,20 +33,31 @@ public struct WakeStats: Equatable, Sendable {
 
         let month = window(30)
         let succeeded = month.filter(\.succeeded)
-        let verifiedRate = month.isEmpty ? nil : Double(month.filter { $0.verifiedAt != nil }.count) / Double(month.count)
-        let average = succeeded.isEmpty ? nil : succeeded.map(\.duration).reduce(0, +) / Double(succeeded.count)
+        let verifiedCount = Double(month.filter { $0.verifiedAt != nil }.count)
+        let verifiedRate: Double? = month.isEmpty ? nil : verifiedCount / Double(month.count)
+        let totalDuration: TimeInterval = succeeded.map(\.duration).reduce(0, +)
+        let average: TimeInterval? = succeeded.isEmpty ? nil : totalDuration / Double(succeeded.count)
 
         // Beste Mission: höchste Erfolgsquote bei mindestens zwei Einsätzen, dann weniger Versuche.
+        struct Score {
+            let type: MissionType
+            let rate: Double
+            let attempts: Double
+        }
         let byMission = Dictionary(grouping: month, by: \.missionType)
-        let best = byMission
-            .filter { $0.value.count >= 2 }
-            .map { type, list -> (MissionType, Double, Double) in
-                let rate = Double(list.filter(\.succeeded).count) / Double(list.count)
-                let attempts = Double(list.map(\.attempts).reduce(0, +)) / Double(list.count)
-                return (type, rate, attempts)
-            }
-            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : ($0.2 != $1.2 ? $0.2 < $1.2 : $0.0.rawValue < $1.0.rawValue) }
-            .first?.0
+        var scores: [Score] = []
+        for (type, list) in byMission where list.count >= 2 {
+            let total = Double(list.count)
+            let wins = Double(list.filter(\.succeeded).count)
+            let tries = Double(list.map(\.attempts).reduce(0, +))
+            scores.append(Score(type: type, rate: wins / total, attempts: tries / total))
+        }
+        scores.sort { lhs, rhs in
+            if lhs.rate != rhs.rate { return lhs.rate > rhs.rate }
+            if lhs.attempts != rhs.attempts { return lhs.attempts < rhs.attempts }
+            return lhs.type.rawValue < rhs.type.rawValue
+        }
+        let best = scores.first?.type
 
         // Streak: Tage mit Erfolg ohne Lücke. Heute ohne Ergebnis unterbricht nicht.
         let successDays = Set(results.filter(\.succeeded).map { calendar.startOfDay(for: $0.date) })

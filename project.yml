@@ -25,6 +25,7 @@ targets:
       - path: Wach
         excludes:
           - "**/*.md"
+          - "**/*.storekit"
     dependencies:
       - package: WachCore
     info:
@@ -41,6 +42,11 @@ targets:
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        CFBundleLocalizations:
+          - de
+          - en
+        NSCameraUsageDescription: "Für Foto-Missionen am Morgen. Fotos werden nur auf dem Gerät ausgewertet und nie gespeichert."
+        NSMotionUsageDescription: "Für die Schüttel- und Schritt-Missionen. Gemessen wird nur während der Mission."
         NSAlarmKitUsageDescription: "Wach! plant deine Alarme als Systemalarme, damit sie auch im Stumm-Modus und im Fokus klingeln."
     entitlements:
       path: Wach/Wach.entitlements
@@ -62,6 +68,7 @@ schemes:
         Wach: all
     run:
       config: Debug
+      storeKitConfiguration: Wach/Wach.storekit
     test:
       config: Debug
       targets:

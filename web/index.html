@@ -69,6 +69,42 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}.phone{height:780px;border-radius:40px}}
 @media(max-width:420px){.wrap{padding:0}.phone{border:0;border-radius:0;width:100%;height:100vh;min-height:600px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#0A0E1Af2;border-top:1px solid #2d3a5680;padding:6px 6px 18px;z-index:3}
+.tabs button{background:none;border:0;color:var(--ink2);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px}
+.tabs button span{font-size:20px;line-height:1}.tabs button.on{color:var(--lime)}
+.has-tabs .dock{bottom:62px}.has-tabs .screen{padding-bottom:190px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stats .card{margin:0}.stat{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat.hl{color:var(--lime)}
+.task{display:flex;align-items:center;gap:12px;min-height:44px;background:none;border:0;color:var(--ink);width:100%;text-align:left;padding:0}
+.task i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink2);flex:none;font-style:normal;display:grid;place-items:center;font-size:13px;color:#0A0E1A}
+.task.on i{background:var(--lime);border-color:var(--lime)}.task.on s{color:var(--ink2)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.pad button{min-height:62px;border-radius:18px;border:0;background:var(--card2);color:var(--ink);font-size:26px;font-weight:700}
+.pad .ok{background:var(--lime);color:#0A0E1A}
+.ans{font-size:44px;font-weight:800;text-align:center;background:var(--card);border-radius:20px;padding:10px;min-height:76px;font-variant-numeric:tabular-nums;border:2px solid transparent}
+.ans.err{border-color:var(--err);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.prob{font-size:52px;font-weight:800;text-align:center;margin:18px 0 12px;font-variant-numeric:tabular-nums}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.mem button{aspect-ratio:3/4;border-radius:14px;border:0;background:var(--card2);font-size:30px;color:var(--ink)}
+.mem button.open{background:#2b3550}.mem button.done{background:#c6ff4a33}
+.exit{margin-top:18px;width:100%;min-height:48px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink2);font-weight:600;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.exit i{position:absolute;left:0;top:0;bottom:0;background:#ff6b6b40;width:0}
+.exit span{position:relative}
+.huge{width:100%;min-height:220px;border-radius:36px;border:0;background:var(--lime);color:#0A0E1A;font-size:30px;font-weight:800}
+.chart{display:flex;align-items:flex-end;gap:4px;height:130px;margin-top:12px}
+.chart i{flex:1;background:var(--lime);border-radius:5px 5px 2px 2px;min-height:4px}.chart i.miss{background:var(--err)}
+.list .item{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #2d3a5680}
+.list .item:last-child{border:0}
+.lock{color:var(--ink2);font-size:13px}
+.plan{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;color:var(--ink);margin:8px 0}
+.plan.on{border-color:var(--lime)}
+.dots{display:flex;gap:6px;margin:6px 0 0}.dots i{flex:1;height:4px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--lime)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mgrid button{min-height:44px;border-radius:14px;border:0;background:var(--card2);color:var(--ink);font-weight:600;font-size:13px;text-align:left;padding:0 12px}
+.mgrid button.on{background:var(--lime);color:#0A0E1A}.mgrid button.locked{color:var(--ink2)}
+.big2{font-size:96px;font-weight:800;text-align:center;color:var(--lime);font-variant-numeric:tabular-nums;margin:24px 0}
 </style>
 </head>
 <body>
@@ -77,178 +113,421 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <div class="status"><span id="sb">9:41</span><span aria-hidden="true">●●●</span></div>
     <div class="screen" id="screen"></div>
     <div class="dock" id="dock"></div>
+    <nav class="tabs" id="tabs" aria-label="Navigation"></nav>
     <div class="splash" id="splash">WACH!</div>
   </div>
   <div class="side">
-    <span class="pill">Browser-Prototyp</span>
-    <h2>Wach! zum Durchklicken, mit echtem Klingeln.</h2>
+    <span class="pill">Browser-Prototyp · alle 10 Phasen</span>
+    <h2>Die ganze App zum Durchklicken – mit echtem Klingeln.</h2>
     <ol class="muted">
-      <li><b>Alarm anlegen:</b> „Alarm hinzufügen“, Uhrzeit und Tage wählen, speichern. Die Karte oben zeigt den nächsten Alarm und die verbleibende Schlafzeit.</li>
-      <li><b>Test-Alarm:</b> Tippe auf „Alarm-Check“, dann auf „Test-Alarm in 1 Minute“ (oder „in 10 Sekunden“). Lass diesen Tab offen.</li>
-      <li><b>Weckscreen:</b> Der Ton wird lauter, je nach Weckstufe. „Ich bin wach“ beendet ihn. Mit „Schlummern (nur Test)“ siehst du, wie die Backup-Alarme 5 und 10 Minuten später einspringen.</li>
-      <li><b>Partner-Modus „Vibration“:</b> kein Ton, das Handy vibriert (sofern der Browser Vibration kann).</li>
+      <li><b>Onboarding:</b> 7 Schritte. In Schritt 6 klingelt ein echter Test-Alarm nach 30 Sekunden.</li>
+      <li><b>Missionen:</b> Rechnen, Schütteln, Memory, Foto (grünes Objekt, Zahnbürste, Licht), Schritte und Wach-Code. Falsche Antworten rütteln das Feld; nach 3 Fehlern wird es leichter.</li>
+      <li><b>Notausstieg:</b> 5 Sekunden gedrückt halten. Beendet Alarm und Backups.</li>
+      <li><b>Wach-Bestätigung:</b> Nach der Mission läuft ein 5-Minuten-Countdown, dann „Ich bin wach“. Für den Test in den Einstellungen auf 20 Sekunden kürzen.</li>
+      <li><b>Insights, Einstellungen, Paywall:</b> echte Zahlen aus deinen Test-Weckvorgängen, CSV-Export, Missionen an/aus (min. 3), Kennenlernphase simulierbar.</li>
     </ol>
-    <p class="note">Das ist eine Vorschau im Browser mit derselben Planungslogik wie die iOS-App (Backup +5 und +10 Min., Wochentage, einmalige Alarme). Ein Browser-Tab kann nicht wecken, wenn er geschlossen oder das Handy gesperrt ist. Das schafft nur die echte App mit Systemalarmen. Alarme bleiben nur in diesem Browser gespeichert.</p>
+    <p class="note">Gleiche Logik wie die iOS-App: Planung mit Backups (+5, +10 Min.), adaptive Missionsauswahl, Schwierigkeit, Bestätigung, Statistik und Freischaltung. Ein Browser-Tab kann nicht wecken, wenn er geschlossen oder das Handy gesperrt ist – das schafft nur die echte App mit Systemalarmen. Daten bleiben nur in diesem Browser. Käufe sind hier nur simuliert.</p>
   </div>
 </div>
 <script>
 {
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad(s%60)};
 const DAYS=[1,2,3,4,5,6,0], DN=['So','Mo','Di','Mi','Do','Fr','Sa'];
-const LEVEL={gentle:'Sanft',normal:'Normal',hard:'Hartnäckig'}, LEVELSUB={gentle:'Leiser Start, eine einfache Mission.',normal:'Klarer Alarm, zwei Missionen.',hard:'Lauter Alarm, drei Missionen, kein einfaches Entkommen.'};
+const LEVEL={gentle:'Sanft',normal:'Normal',hard:'Hartnäckig'};
+const LEVELSUB={gentle:'Leiser Start, eine einfache Mission.',normal:'Klarer Alarm, zwei Missionen.',hard:'Lauter Alarm, drei Missionen, kein einfaches Entkommen.'};
+const MCOUNT={gentle:1,normal:2,hard:3}, MSTART={gentle:'easy',normal:'medium',hard:'hard'};
 const PARTNER={off:'Aus',vibration:'Vibration',headphones:'Kopfhörer',watch:'Watch'};
-const SOUNDS={aufbruch:['Aufbruch',[523,659,784,1046],1.6],morgenlicht:['Morgenlicht',[392,494,587],2.4],klar:['Klar',[1318,1318,1318],0.9]};
+const PHINT={off:'Der Alarm klingelt über den Lautsprecher.',vibration:'Nur Vibration, kein Ton. Dein Partner bleibt liegen.',headphones:'Ton über deine Kopfhörer. Ohne Kopfhörer vibriert das iPhone.',watch:'Die Watch weckt dich am Handgelenk. Ohne Watch: Kopfhörer, sonst Vibration.'};
+const SOUNDS={aufbruch:['Aufbruch',[523,659,784,1046],1.6],morgenlicht:['Morgenlicht',[392,494,587],2.4],klar:['Klar',[1318,1318,1318],0.9],weckruf:['Weckruf',[440,880,440,880],1.2],glocke:['Glocke',[659,523],2.0],puls:['Puls',[740,740],0.7],sonnenaufgang:['Sonnenaufgang',[262,330,392,523,659],2.8],fanfare:['Fanfare',[392,523,659,784,659,784],1.8]};
 const PRESETS=[['Einmal',[]],['Täglich',[0,1,2,3,4,5,6]],['Werktags',[1,2,3,4,5]],['Wochenende',[0,6]]];
+const MT={math:['Rechnen','🧮','Kurze Rechenaufgaben'],shake:['Schütteln','📳','30-mal kräftig schütteln'],memory:['Memory','🧠','Paare finden'],photo:['Foto','📷','Etwas Grünes, Licht oder Zahnbürste fotografieren'],steps:['Schritte','🚶','20 Schritte gehen'],toothbrush:['Zahnbürste','🪥','Zahnbürste fotografieren'],light:['Licht','💡','Licht anmachen und fotografieren'],code:['Wach-Code','🔢','Code aus einem anderen Raum eingeben']};
+const TYPES=Object.keys(MT), FREE=['math','shake','memory'];
 const BACKUP=5*60e3;
-let alarms=[],done=new Set(),view='home',draft=null,ringing=null,toast='';
-try{alarms=JSON.parse(localStorage.getItem('wach.alarms')||'[]');done=new Set(JSON.parse(localStorage.getItem('wach.done')||'[]'))}catch(e){}
-const save=()=>{try{localStorage.setItem('wach.alarms',JSON.stringify(alarms));localStorage.setItem('wach.done',JSON.stringify([...done]))}catch(e){}};
+const st=JSON.parse(localStorage.getItem('wach.v2')||'null')||{alarms:[],done:[],results:[],missions:TYPES.map(t=>({type:t,on:t!=='code',prio:50,diff:'medium',last:0})),recent:[],code:null,onboarded:false,install:Date.now(),premium:false,paywallShown:false,verify:true,demoVerify:false,analytics:false,routine:[{id:1,t:'Wasser trinken'},{id:2,t:'Licht an'},{id:3,t:'5 Minuten strecken'}],routineDone:{},tests:[]};
+const save=()=>{try{localStorage.setItem('wach.v2',JSON.stringify(st))}catch(e){}};
+let view='home',tab='home',draft=null,ringing=null,toast='',flow=null,ob=0,obTime='07:00',obDays=[1,2,3,4,5],obTest=null,showPay=false,range=7;
 
-// Planung wie WachCore.AlarmPlanner
+// ---------- Planung wie WachCore.AlarmPlanner ----------
 function occurrences(a,from,to){
   if(!a.on)return[];
-  if(!a.days.length){const t=new Date(a.at);return t>from?[t]:[]}
+  if(!a.days.length){const t=new Date(a.at);return t>from&&t<=to?[t]:[]}
   const out=[],d=new Date(from);d.setHours(0,0,0,0);
-  for(;d<=to;d.setDate(d.getDate()+1)){
-    if(!a.days.includes(d.getDay()))continue;
-    const o=new Date(d);o.setHours(a.h,a.m,0,0);
-    if(o>from&&o<=to)out.push(o);
-  }
-  return out;
-}
+  for(;d<=to;d.setDate(d.getDate()+1)){if(!a.days.includes(d.getDay()))continue;const o=new Date(d);o.setHours(a.h,a.m,0,0);if(o>from&&o<=to)out.push(o)}
+  return out}
 const key=(a,o)=>a.id+'.'+Math.round(o/1000);
-function fires(now){
-  const list=[];
-  for(const a of alarms)for(const o of occurrences(a,new Date(now-BACKUP),new Date(+now+15*864e5))){
-    if(done.has(key(a,o)))continue;
-    list.push({a,o,kind:'main',at:+o});
-    if(a.backup){list.push({a,o,kind:'backup',at:+o+BACKUP});list.push({a,o,kind:'backup',at:+o+2*BACKUP})}
-  }
-  return list.filter(f=>f.at>now).sort((x,y)=>x.at-y.at);
-}
+function fires(now){const list=[];
+  for(const a of st.alarms)for(const o of occurrences(a,new Date(now-2*BACKUP),new Date(+now+15*864e5))){
+    if(st.done.includes(key(a,o)))continue;list.push({a,o,kind:'main',at:+o});
+    if(a.backup){list.push({a,o,kind:'backup',at:+o+BACKUP});list.push({a,o,kind:'backup',at:+o+2*BACKUP})}}
+  return list.filter(f=>f.at>now).sort((x,y)=>x.at-y.at)}
 const nextRing=()=>fires(Date.now()).find(f=>f.kind==='main');
 function dayLabel(d){const n=new Date(),t=new Date();t.setDate(n.getDate()+1);
   if(d.toDateString()===n.toDateString())return'Heute';if(d.toDateString()===t.toDateString())return'Morgen';
   return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}
 function dur(ms){const t=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(t/60),m=t%60;return h?(m?`${h} Std. ${m} Min.`:`${h} Std.`):`${m} Min.`}
 function repeatText(a){const p=PRESETS.find(p=>p[1].length&&p[1].length===a.days.length&&p[1].every(d=>a.days.includes(d)));
-  if(!a.days.length)return'Einmalig · '+dayLabel(new Date(a.at));return p?p[0]:DAYS.filter(d=>a.days.includes(d)).map(d=>DN[d]).join(', ')}
-function greeting(){const h=new Date().getHours();return h>=5&&h<11?'Guten Morgen':h<17&&h>=11?'Guten Tag':h>=17&&h<22?'Guten Abend':'Gute Nacht'}
+  if(!a.days.length)return'Einmalig'+(a.at?' · '+dayLabel(new Date(a.at)):'');return p?p[0]:DAYS.filter(d=>a.days.includes(d)).map(d=>DN[d]).join(', ')}
+function greeting(){const h=new Date().getHours();return h>=5&&h<11?'Guten Morgen':h>=11&&h<17?'Guten Tag':h>=17&&h<22?'Guten Abend':'Gute Nacht'}
 
-// Ton (Web Audio) und Vibration
+// ---------- Freischaltung wie AccessPolicy ----------
+const counted=()=>st.results.filter(r=>!st.tests.includes(r.alarm));
+function access(){const wakes=counted().filter(r=>r.ok).length;const intro=!(wakes>=3&&Date.now()-st.install>=72*3600e3);const full=st.premium||intro;
+  return{full,intro:intro&&!st.premium,missions:full?TYPES:FREE,maxAlarms:full?Infinity:1}}
+
+// ---------- Ton ----------
 let ctx=null,gain=null,loop=null,vib=null;
 function unlock(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}}
-function beep(freqs,period){if(!ctx)return;const t0=ctx.currentTime;freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+function beep(freqs,period){if(!ctx||!gain)return;const t0=ctx.currentTime;freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
   const s=t0+i*(period/freqs.length/1.6);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.5,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.6);o.connect(g).connect(gain);o.start(s);o.stop(s+.7)})}
-function startSound(a,preview){stopSound();unlock();
-  if(a.partner!=='vibration'&&ctx){gain=ctx.createGain();gain.connect(ctx.destination);const lv={gentle:[.15,30],normal:[.5,10],hard:[1,0]}[a.level];
+function startSound(a,preview,vol){stopSound();unlock();
+  if(a.partner!=='vibration'&&ctx){gain=ctx.createGain();gain.connect(ctx.destination);const lv=vol?[vol,0]:{gentle:[.15,30],normal:[.5,10],hard:[1,0]}[a.level];
     gain.gain.setValueAtTime(lv[0],ctx.currentTime);if(lv[1])gain.gain.linearRampToValueAtTime(1,ctx.currentTime+lv[1]);
     const s=SOUNDS[a.sound]||SOUNDS.aufbruch;beep(s[1],s[2]);loop=setInterval(()=>beep(s[1],s[2]),s[2]*1000)}
-  if(!preview){try{navigator.vibrate&&navigator.vibrate(600)}catch(e){}vib=setInterval(()=>{try{navigator.vibrate&&navigator.vibrate(600)}catch(e){}},1500)}
-  if(preview)setTimeout(stopSound,5000)}
+  if(!preview){const v=()=>{try{navigator.vibrate&&navigator.vibrate(600)}catch(e){}};v();vib=setInterval(v,1500)}
+  if(preview)setTimeout(stopSound,4000)}
 function stopSound(){clearInterval(loop);clearInterval(vib);loop=vib=null;if(gain){try{gain.disconnect()}catch(e){}gain=null}}
+const duck=()=>{if(gain&&ctx)gain.gain.setTargetAtTime(.35,ctx.currentTime,.2)};
 
-// Weck-Takt: prüft jede Sekunde, ob ein Termin fällig ist
+// ---------- Missionen wie MissionEngine / MathProblem ----------
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function mathProblem(d){if(d==='easy'){const a=rnd(2,18);return[a,'+',rnd(2,20-a)]}
+  if(d==='medium'){if(Math.random()<.5){const a=rnd(5,45);return[a,'+',rnd(2,50-a)]}const a=rnd(10,50);return[a,'−',rnd(2,a-2)]}return[rnd(2,12),'×',rnd(2,12)]}
+const solve=p=>p[1]==='+'?p[0]+p[2]:p[1]==='−'?p[0]-p[2]:p[0]*p[2];
+const easier=d=>d==='hard'?'medium':'easy';
+function selectMissions(count,allowed){const pool=st.missions.filter(m=>m.on&&allowed.includes(m.type)&&(m.type!=='code'||st.code));
+  if(!pool.length)return Array(count).fill('math');const out=[];let left=[...pool];
+  while(out.length<count){if(!left.length)left=[...pool];const w=left.map(m=>{let x=1;if(m.prio<20)x*=.5;if(m.prio>80)x*=1.5;if(st.recent.slice(0,3).includes(m.type))x*=.25;return x});
+    let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;for(;i<w.length-1;i++){r-=w[i];if(r<=0)break}out.push(left[i].type);left.splice(i,1)}
+  return out}
+function learn(type,attempts){const m=st.missions.find(m=>m.type===type);if(!m)return;if(attempts<=1)m.prio-=5;else if(attempts>2)m.prio+=10;m.prio=Math.max(0,Math.min(100,m.prio));m.last=Date.now()}
+
+// ---------- Weck-Takt ----------
 let last=Date.now();
 setInterval(()=>{const now=Date.now();$('#sb').textContent=hm(new Date());
-  if(!ringing){const due=[];for(const a of alarms)for(const o of occurrences(a,new Date(now-BACKUP-2000),new Date(now))){
-      if(done.has(key(a,o)))continue;for(const at of [+o,...(a.backup?[+o+BACKUP,+o+2*BACKUP]:[])])if(at>last&&at<=now)due.push({a,o,kind:at===+o?'main':'backup'})}
+  if(!ringing){const due=[];for(const a of st.alarms)for(const o of occurrences(a,new Date(now-2*BACKUP-2000),new Date(now))){
+      if(st.done.includes(key(a,o)))continue;for(const at of [+o,...(a.backup?[+o+BACKUP,+o+2*BACKUP]:[])])if(at>last&&at<=now)due.push({a,o,kind:at===+o?'main':'backup'})}
     if(due.length)openRing(due[0])}
-  last=now;if(view==='home'&&!ringing)renderHome(true);if(ringing)$('#rclock')&&($('#rclock').textContent=hm(new Date()))},1000);
+  else if(ringing&&flow&&flow.stage==='mission'&&st.alarms.some(a=>a.id===ringing.a.id&&a.backup)){
+    const o=+ringing.o;for(const at of [o+BACKUP,o+2*BACKUP])if(at>last&&at<=now&&gain&&ctx){gain.gain.setTargetAtTime(1,ctx.currentTime,.1);toast='Backup-Alarm: wieder laut.'}}
+  last=now;tickFlow();
+  if(view==='home'&&!ringing&&tab==='home')renderHome(true);
+  if(view==='onboarding'&&ob===5&&obTest)renderOnboarding(true)},1000);
 
-function openRing(f){ringing=f;view='ring';startSound(f.a);render()}
-function wake(){const f=ringing;stopSound();done.add(key(f.a,f.o));if(!f.a.days.length)f.a.on=false;ringing=null;view='home';save();toast='Geschafft. '+hm(new Date())+'. Backup-Alarme entfernt.';render()}
-function snooze(){stopSound();ringing=null;view='home';toast='Alarm gestoppt, ohne „Ich bin wach“. Die Backup-Alarme (+5, +10 Min.) bleiben geplant.';render()}
+// ---------- Weckfluss wie WakeFlow + VerificationFlow ----------
+function openRing(f){const isTest=st.tests.includes(f.a.id);const acc=access();
+  const allowed=f.a.missions.filter(t=>acc.missions.includes(t));
+  const ms=isTest?['math']:selectMissions(MCOUNT[f.a.level],allowed.length?allowed:['math']);
+  ringing=f;flow={stage:'mission',missions:ms,idx:0,diff:MSTART[f.a.level],fails:0,attempts:0,start:Date.now(),deadline:Date.now()+limit(ms[0])*1000,alt:false,fb:'',run:0};
+  newTask();view='ring';startSound(f.a);render()}
+function limit(t){return t==='memory'?90:['photo','toothbrush','light','steps'].includes(t)?120:60}
+function cur(){return flow.missions[flow.idx]}
+function newTask(){const t=cur();flow.run++;flow.input='';
+  if(t==='math')flow.prob=mathProblem(flow.diff);
+  if(t==='shake')flow.shake=0;
+  if(t==='memory'){const n=flow.alt||flow.diff==='easy'?2:4;const sy=['☀️','🌙','⭐','☕','🔔','🌿'].slice(0,n);flow.cards=[...sy,...sy].sort(()=>Math.random()-.5).map(s=>({s,open:false,done:false}));flow.first=null;flow.lock=false}
+  if(t==='steps')flow.steps=0;
+  if(['photo','toothbrush','light'].includes(t))flow.photo=t==='photo'?['green','light','toothbrush'][rnd(0,2)]:t;
+}
+function restartTimer(){flow.deadline=Date.now()+limit(cur())*1000}
+function fail(msg){flow.fails++;flow.attempts++;flow.fb=msg;
+  if(flow.fails>=3){flow.fails=0;flow.diff=easier(flow.diff);flow.fb='Wir machen es etwas leichter.'}newTask();restartTimer();render()}
+function success(){flow.attempts++;learn(cur(),flow.attempts);flow.fb='';
+  if(flow.idx<flow.missions.length-1){flow.idx++;flow.fails=0;flow.alt=false;newTask();restartTimer();render();return}
+  finishMissions()}
+function finishMissions(){stopSound();const f=ringing,isTest=st.tests.includes(f.a.id);
+  st.done.push(key(f.a,f.o));if(!f.a.days.length)f.a.on=false;
+  st.recent=[...flow.missions.reverse(),...st.recent].slice(0,10);
+  const res={id:Math.random().toString(36).slice(2),alarm:f.a.id,date:+f.o,mission:flow.missions[0],attempts:flow.attempts,dur:Date.now()-f.o,ok:true,verified:null};
+  if(!isTest){st.results=st.results.filter(r=>!(r.alarm===res.alarm&&r.date===res.date));st.results.push(res)}
+  flow.result=res;save();
+  if(!isTest&&access().full&&st.verify){flow.stage='wait';flow.vRound=1;flow.vFails=0;flow.vUntil=Date.now()+(st.demoVerify?20e3:300e3);render()}
+  else complete(false)}
+function tickFlow(){if(!flow||!ringing)return;const now=Date.now();
+  if(flow.stage==='mission'){if(now>=flow.deadline){flow.fails++;flow.fb='Zeit abgelaufen. Neue Aufgabe.';if(flow.fails>=3){flow.fails=0;flow.diff=easier(flow.diff)}newTask();restartTimer();render();return}
+    const r=$('#remain');if(r)r.textContent=mmss((flow.deadline-now)/1000);const b=$('#rbar');if(b)b.style.width=Math.max(0,(flow.deadline-now)/(limit(cur())*10))+'%'}
+  else if(flow.stage==='wait'){if(now>=flow.vUntil){flow.stage='confirm';flow.vUntil=now+60e3;render()}else{const c=$('#vcount');if(c)c.textContent=mmss((flow.vUntil-now)/1000)}}
+  else if(flow.stage==='confirm'){if(now>=flow.vUntil){flow.stage='vring';flow.vFails++;startSound(ringing.a,false,flow.vFails>=2?1:.4);render()}else{const c=$('#vcount');if(c)c.textContent=mmss((flow.vUntil-now)/1000)}}}
+function confirmAwake(){if(flow.stage==='confirm'){const r=st.results.find(r=>r.id===flow.result.id);if(r)r.verified=Date.now();save();stopSound();complete(true)}
+  else if(flow.stage==='vring'){stopSound();flow.stage='wait';flow.vRound++;flow.vUntil=Date.now()+(st.demoVerify?20e3:300e3);render()}}
+function complete(verified){flow.stage='done';flow.verified=verified;
+  const prev=counted().filter(r=>r.ok&&r.id!==flow.result.id&&r.date<flow.result.date).sort((a,b)=>b.date-a.date)[0];
+  if(prev){const m=Math.round((prev.dur-flow.result.dur)/6e4);const y=new Date(prev.date).toDateString()===new Date(flow.result.date-864e5).toDateString();const w=y?'gestern':'beim letzten Mal';
+    flow.cmp=m>0?`${m} Min. schneller als ${w}.`:m<0?`${y?'Gestern':'Beim letzten Mal'} warst du ${-m} Min. schneller.`:`Genauso schnell wie ${w}.`}
+  stopSound();render()}
+function emergency(){stopSound();const f=ringing;if(flow.stage==='mission'&&!st.tests.includes(f.a.id)){st.results.push({id:Math.random().toString(36).slice(2),alarm:f.a.id,date:+f.o,mission:cur(),attempts:flow.attempts,dur:Date.now()-f.o,ok:false,verified:null})}
+  if(!st.done.includes(key(f.a,f.o)))st.done.push(key(f.a,f.o));if(!f.a.days.length)f.a.on=false;closeWake();toast='Alarm über den Notausstieg beendet. Die Backup-Alarme für heute sind entfernt.';render()}
+function closeWake(){if(ringing&&st.tests.includes(ringing.a.id)){st.alarms=st.alarms.filter(a=>a.id!==ringing.a.id)}ringing=null;flow=null;view='tabs';save();checkPaywall()}
+function checkPaywall(){const wakes=counted().filter(r=>r.ok).length;if(!st.premium&&!st.paywallShown&&wakes>=3&&Date.now()-st.install>=72*3600e3){st.paywallShown=true;showPay=true;save()}}
 
-// Screens
-function renderHome(tick){
-  const n=nextRing(),scr=$('#screen'),y=scr.scrollTop;
-  const card=n?`<div class="card" data-edit="${esc(n.a.id)}" role="button" tabindex="0"><div class="over">Nächster Alarm</div><div class="big">${hm(n.o)}</div>
-    <div class="muted">${dayLabel(n.o)}${n.a.label?' · '+esc(n.a.label):''}</div><div class="bar"><i style="width:${Math.max(4,Math.min(100,100-(n.o-Date.now())/432e3))}%"></i></div>
-    <div class="small muted">Noch ${dur(n.o-Date.now())} Schlaf</div><div class="chips"><span class="chip">${LEVEL[n.a.level]}</span>${n.a.partner!=='off'?'<span class="chip">Partner</span>':''}${n.a.backup?'<span class="chip">Backup</span>':''}</div></div>`
-    :`<div class="card"><div class="over">Nächster Alarm</div><h1 style="margin-top:10px">Kein Alarm aktiv</h1><div class="muted">Leg deinen ersten Alarm an. Wach! plant ihn mit Backup, damit er sicher klingelt.</div></div>`;
-  const head=!n?'Wann willst du aufstehen?':dayLabel(n.o)==='Morgen'?'Bereit für morgen?':dayLabel(n.o)==='Heute'?'Gleich geht’s los.':'Dein nächster Alarm steht.';
-  scr.innerHTML=`<div class="muted" style="margin-top:12px">${greeting()}</div><h1>${head}</h1><span class="pill ${n?'':'off'}">${n?'Alarm aktiv':'Kein Alarm'}</span>
-    ${toast?`<div class="toast">${esc(toast)}</div>`:''}${card}
+// ---------- Rendering ----------
+function render(){const s=$('#screen');s.style.padding='';$('#phone').classList.toggle('has-tabs',view==='tabs');
+  $('#tabs').style.display=view==='tabs'?'grid':'none';
+  if(!st.onboarded&&view!=='ring'){view='onboarding';return renderOnboarding()}
+  if(showPay)return renderPaywall();
+  if(view==='ring')return renderRing();
+  if(view==='edit')return renderEdit();
+  if(view==='check')return renderCheck();
+  if(view==='mset')return renderMissionSettings();
+  view='tabs';renderTabs();
+  if(tab==='home')renderHome();else if(tab==='alarms')renderAlarms();else if(tab==='insights')renderInsights();else renderSettings()}
+function renderTabs(){const T=[['home','☀','Home'],['alarms','⏰','Alarme'],['insights','📊','Insights'],['settings','⚙','Einstellungen']];
+  $('#tabs').innerHTML=T.map(t=>`<button class="${tab===t[0]?'on':''}" data-tab="${t[0]}" aria-current="${tab===t[0]}"><span aria-hidden="true">${t[1]}</span>${t[2]}</button>`).join('');
+  $$('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()})}
+
+function stats(){const res=counted(),now=new Date(),today=new Date(now);today.setHours(0,0,0,0);
+  const win=n=>res.filter(r=>r.date>=+today-(n-1)*864e5&&r.date<=+now);
+  const hits=l=>{const by={};l.forEach(r=>{const k=new Date(r.date).toDateString();by[k]=by[k]||r.ok});return{ok:Object.values(by).filter(Boolean).length,total:Object.keys(by).length}};
+  const m=win(30),okd=m.filter(r=>r.ok);let streak=0;const d=new Date(today);const okDay=x=>res.some(r=>r.ok&&new Date(r.date).toDateString()===x.toDateString());
+  if(!okDay(d))d.setDate(d.getDate()-1);while(okDay(d)){streak++;d.setDate(d.getDate()-1)}
+  const by={};m.forEach(r=>{(by[r.mission]=by[r.mission]||[]).push(r)});let best=null,br=-1;for(const[t,l]of Object.entries(by)){if(l.length<2)continue;const rt=l.filter(r=>r.ok).length/l.length;if(rt>br){br=rt;best=t}}
+  return{w7:hits(win(7)),w30:hits(m),verified:m.length?m.filter(r=>r.verified).length/m.length:null,avg:okd.length?okd.reduce((a,r)=>a+r.dur,0)/okd.length:null,streak,best}}
+const pct=v=>v==null?'–':Math.round(v*100)+' %';
+
+function renderHome(tick){const n=nextRing(),now=Date.now(),s=stats(),acc=access();
+  if(tick&&$('#sleep')&&n){$('#sleep').textContent='Noch '+dur(n.at-now)+' Schlaf';return}
+  if(tick)return;
+  const day=new Date().toDateString(),dn=st.routineDone[day]||[];
+  const headline=!n?'Wann willst du aufstehen?':new Date(n.at).toDateString()===new Date().toDateString()?'Gleich geht’s los.':dayLabel(new Date(n.at))==='Morgen'?'Bereit für morgen?':'Dein nächster Alarm steht.';
+  $('#screen').innerHTML=`<p class="muted" style="margin:10px 0 2px">${greeting()}</p><h1>${headline}</h1><span class="pill ${n?'':'off'}">${n?'Alarm aktiv':'Kein Alarm'}</span>
+    ${toast?`<div class="toast" role="status">${esc(toast)}</div>`:''}
+    ${n?`<div class="card" id="nextcard" role="button" tabindex="0"><span class="over">Nächster Alarm · ${dayLabel(new Date(n.at))}</span><div class="big">${hm(new Date(n.at))}</div>
+      <div class="muted" id="sleep">Noch ${dur(n.at-now)} Schlaf</div><div class="chips"><span class="chip">${LEVEL[n.a.level]}</span>${n.a.missions.map(t=>`<span class="chip">${MT[t][1]} ${MT[t][0]}</span>`).join('')}${n.a.backup?'<span class="chip">Backup +5/+10</span>':''}</div></div>`
+     :`<div class="card"><b>Noch kein Alarm.</b><div class="muted small">Lege deinen ersten Alarm an.</div></div>`}
     <button class="check" id="check"><span style="flex:1"><b>Alarm-Check</b><br><span class="small muted">${ctx?'Ton bereit. Lass diesen Tab offen.':'Tippe hier, um Ton und Test-Alarm vorzubereiten.'}</span></span><span class="dot ${ctx?'':'warn'}">${ctx?'✓':'!'}</span></button>
-    ${alarms.length?'<h3 style="margin:24px 0 4px">Deine Alarme</h3>':''}
-    ${alarms.map(a=>`<div class="row ${a.on?'':'dis'}" data-edit="${esc(a.id)}"><div><div class="t">${pad(a.h)}:${pad(a.m)}</div><div class="small muted">${a.label?esc(a.label)+' · ':''}${esc(repeatText(a))}</div></div>
-      <button class="tog ${a.on?'on':''}" data-tog="${esc(a.id)}" aria-label="Alarm aktiv" aria-pressed="${a.on}"></button></div>`).join('')}`;
-  scr.scrollTop=y;
-  if(!tick)$('#dock').innerHTML=`<button class="primary" id="add">+&nbsp; Alarm hinzufügen</button>`;
-}
-function renderCheck(){
-  $('#screen').innerHTML=`<div class="top"><button class="link" id="back">‹ Zurück</button><b>Alarm-Check</b><span style="width:60px"></span></div>
-    ${[['Ton im Browser',ctx?'Bereit. Der Ton spielt, solange dieser Tab offen ist.':'Wird mit dem ersten Tippen aktiviert.',ctx?'':'warn'],
-       ['Tab offen lassen','Ein geschlossener Tab kann nicht wecken. In der iOS-App übernimmt das der Systemalarm.','warn'],
-       ['Backup-Alarme','Klingeln 5 und 10 Minuten nach dem Alarm, falls du nicht „Ich bin wach“ tippst.',''],
-       ['Alle Alarme geplant',fires(Date.now()).length+' Termine inkl. Backup in den nächsten 14 Tagen.','']]
-     .map(c=>`<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="dot ${c[2]}">${c[2]?'!':'✓'}</span><div><b>${c[0]}</b><div class="small muted">${c[1]}</div></div></div>`).join('')}
-    <div class="sec"><span class="over">Test</span><p class="small muted">Plane einen Alarm und warte. So siehst du, dass Wach! wirklich klingelt.</p>
-    <button class="secondary" id="t60">⏰&nbsp; Test-Alarm in 1 Minute</button><div style="height:10px"></div><button class="secondary" id="t10">Test-Alarm in 10 Sekunden</button>
-    ${toast?`<p class="small" style="color:var(--lime)">${esc(toast)}</p>`:''}</div>`;
-  $('#dock').innerHTML=`<button class="primary" id="back2">Alles ist bereit</button>`;
-}
-function renderEdit(){
-  const a=draft,isNew=!alarms.some(x=>x.id===a.id);
-  const preset=PRESETS.find(p=>p[1].length===a.days.length&&p[1].every(d=>a.days.includes(d)));
-  const once=!a.days.length,ot=onceDate();
-  const sleep=(once?ot:occurrences({...a,on:true},new Date(),new Date(Date.now()+8*864e5))[0]||ot)-Date.now();
-  $('#screen').innerHTML=`<div class="top"><button class="link" id="cancel">Abbrechen</button><b>${isNew?'Neuer Alarm':'Alarm bearbeiten'}</b><span style="width:70px"></span></div>
-    <input class="timein" type="time" id="time" value="${pad(a.h)}:${pad(a.m)}" aria-label="Weckzeit">
-    <div class="sec"><span class="over">Wiederholung</span><div class="chips" style="margin:0">${PRESETS.map((p,i)=>`<button class="chip ${preset===p||(i===0&&once)?'on':''}" data-preset="${i}">${p[0]}</button>`).join('')}<span class="chip ${!once&&!preset?'on':''}">Eigene</span></div>
-      ${once?`<p class="small muted">Klingelt einmal: ${dayLabel(ot)}, ${hm(ot)}.</p>`:`<div class="days">${DAYS.map(d=>`<button class="${a.days.includes(d)?'on':''}" data-day="${d}">${DN[d]}</button>`).join('')}</div>`}</div>
-    <div class="sec"><span class="over">Bezeichnung</span><input class="txt" id="label" maxlength="40" placeholder="z. B. Arbeit" value="${esc(a.label)}"></div>
-    <div class="sec"><span class="over">Ton</span>${Object.entries(SOUNDS).map(([k,s])=>`<div class="row" style="cursor:default"><button class="chip ${a.sound===k?'on':''}" data-sound="${k}">${a.sound===k?'✓ ':''}${s[0]}</button><button class="chip" style="margin-left:auto" data-prev="${k}">▶ Vorschau</button></div>`).join('')}</div>
-    <div class="sec"><span class="over">Weckstufe</span><div class="seg">${Object.entries(LEVEL).map(([k,v])=>`<button class="${a.level===k?'on':''}" data-level="${k}">${v}</button>`).join('')}</div><p class="small muted">${LEVELSUB[a.level]}</p></div>
-    <div class="sec"><span class="over">Partner-Modus</span><div class="seg">${Object.entries(PARTNER).map(([k,v])=>`<button class="${a.partner===k?'on':''}" data-partner="${k}">${v}</button>`).join('')}</div></div>
-    <div class="card" style="display:flex;gap:14px;align-items:center"><div><b>Backup-Alarm</b><div class="small muted">Klingelt nach 5 und nach 10 Minuten erneut, bis du wirklich wach bist.</div></div><button class="tog ${a.backup?'on':''}" id="bk" aria-label="Backup-Alarm" aria-pressed="${a.backup}"></button></div>
-    ${sleep<4*36e5?`<p class="small" style="color:var(--warn)">Nur ${dur(sleep)} bis zum Alarm. Der Alarm klingelt trotzdem.</p>`:''}
-    ${!once&&!a.days.length?'':''}${isNew?'':'<button class="secondary danger" id="del">Alarm löschen</button>'}`;
-  $('#dock').innerHTML=`<button class="primary" id="save" ${!once||ot?'':'disabled'}>Alarm speichern</button>`;
-}
-function onceDate(){const d=new Date();d.setHours(draft.h,draft.m,0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d}
-function renderRing(){
-  const f=ringing,a=f.a;
-  $('#screen').innerHTML=`<div class="ring"><div style="color:var(--lime);font-weight:800;font-size:22px">${hm(f.o)}</div><div style="font-size:46px;font-weight:900;line-height:1.05">${f.kind==='backup'?'Backup-Alarm!':'Aufstehen!'}</div>
-    <div class="muted">${a.label?esc(a.label):'Zeit, wach zu werden.'}</div><div class="clock" id="rclock">${hm(new Date())}</div>
-    ${a.backup&&f.kind==='main'?`<p class="small muted">↻ Backup-Alarme um ${hm(new Date(+f.o+BACKUP))} und ${hm(new Date(+f.o+2*BACKUP))} sind bereit.</p>`:''}
-    <button class="primary" id="wake">☀ Ich bin wach</button><button class="link" id="snooze" style="margin-top:6px">Schlummern (nur Test)</button>
-    ${a.partner!=='off'?`<p class="small" style="color:var(--lime);text-align:center">Partner-Modus aktiv · ${a.partner==='vibration'?'Nur Vibration':a.partner==='watch'?'Apple Watch (Fallback: Kopfhörer, Vibration)':'Kopfhörer'}</p>`:''}</div>`;
-  $('#dock').innerHTML='';
-}
-function render(){const s=$('#screen');s.style.padding=view==='ring'?'0':'';
-  ({home:renderHome,check:renderCheck,edit:renderEdit,ring:renderRing})[view]();if(view!=='home'&&view!=='ring')s.scrollTop=0}
-function newAlarm(){return{id:Math.random().toString(36).slice(2),h:6,m:30,days:[1,2,3,4,5],on:true,label:'',sound:'aufbruch',level:'normal',partner:'off',backup:true}}
-function addTest(sec){unlock();const t=new Date(Math.floor((Date.now()+sec*1000)/1000)*1000);
-  alarms.push({...newAlarm(),h:t.getHours(),m:t.getMinutes(),days:[],at:+t,label:'Test-Alarm'});save();toast=`Test-Alarm um ${t.toLocaleTimeString('de-DE')} geplant. Tab offen lassen.`;view='home';render()}
+    <div class="stats"><div class="card"><span class="over">Letzte Woche</span><div class="stat ${s.w7.ok>=5?'hl':''}">${s.w7.ok}/7</div><div class="small muted">Tage wach geworden</div></div>
+      <div class="card"><span class="over">Wach-Rate</span><div class="stat">${pct(s.verified)}</div><div class="small muted">bestätigt wach</div></div></div>
+    <div class="card"><span class="over">Streak</span><div class="stat ${s.streak>=3?'hl':''}">${s.streak}</div><div class="small muted">${s.streak===1?'Tag':'Tage'} in Folge</div></div>
+    ${acc.full?`<div class="card"><div style="display:flex;justify-content:space-between"><span class="over">Morgenroutine</span><b style="color:var(--lime)">${dn.filter(i=>st.routine.some(t=>t.id===i)).length}/${st.routine.length}</b></div>
+      ${st.routine.map(t=>`<button class="task ${dn.includes(t.id)?'on':''}" data-rt="${t.id}"><i>${dn.includes(t.id)?'✓':''}</i>${dn.includes(t.id)?`<s>${esc(t.t)}</s>`:esc(t.t)}</button>`).join('')}
+      <div style="display:flex;gap:8px;margin-top:8px"><input class="txt" id="rtnew" maxlength="40" placeholder="Neue Aufgabe" style="padding:10px"><button class="chip" id="rtadd">Hinzufügen</button></div></div>`:''}`;
+  $('#dock').innerHTML=`<button class="primary" id="add">+&nbsp; Alarm hinzufügen</button>`;
+  $('#add').onclick=()=>openEditor(null);$('#check').onclick=()=>{unlock();view='check';render()};
+  $('#nextcard')&&($('#nextcard').onclick=()=>openEditor(n.a));
+  $$('[data-rt]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rt;const l=st.routineDone[day]=st.routineDone[day]||[];const i=l.indexOf(id);i<0?l.push(id):l.splice(i,1);save();renderHome()});
+  $('#rtadd')&&($('#rtadd').onclick=()=>{const v=$('#rtnew').value.trim();if(!v)return;st.routine.push({id:Date.now(),t:v.slice(0,40)});save();renderHome()})}
 
-document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-edit]');if(!t)return;unlock();
-  const id=t.id,d=t.dataset;
-  if(d.tog){const a=alarms.find(x=>x.id===d.tog);a.on=!a.on;if(a.on&&!a.days.length&&a.at<Date.now()){const n=new Date();n.setHours(a.h,a.m,0,0);if(n<=new Date())n.setDate(n.getDate()+1);a.at=+n}save();render();return}
-  if(d.edit){draft={...alarms.find(x=>x.id===d.edit)};draft.days=[...draft.days];view='edit';render();return}
-  if(id==='add'){draft=newAlarm();view='edit';toast='';render()}
-  else if(id==='check'){view='check';toast='';render()}
-  else if(id==='back'||id==='back2'||id==='cancel'){view='home';render()}
-  else if(id==='t60')addTest(60);else if(id==='t10')addTest(10);
-  else if(d.preset){draft.days=[...PRESETS[d.preset][1]];render()}
-  else if(d.day){const n=+d.day;draft.days=draft.days.includes(n)?draft.days.filter(x=>x!==n):[...draft.days,n];render()}
-  else if(d.sound){draft.sound=d.sound;render()}else if(d.prev)startSound({...draft,sound:d.prev,partner:'off',level:'hard'},true)
-  else if(d.level){draft.level=d.level;render()}else if(d.partner){draft.partner=d.partner;render()}
-  else if(id==='bk'){draft.backup=!draft.backup;render()}
-  else if(id==='del'){alarms=alarms.filter(x=>x.id!==draft.id);save();view='home';toast='Alarm gelöscht.';render()}
-  else if(id==='save'){stopSound();const a={...draft,on:true};if(!a.days.length)a.at=+onceDate();
-    const i=alarms.findIndex(x=>x.id===a.id);i<0?alarms.push(a):alarms[i]=a;alarms.sort((x,y)=>x.h*60+x.m-(y.h*60+y.m));save();toast='';view='home';render()}
-  else if(id==='wake')wake();else if(id==='snooze')snooze();
-});
-document.addEventListener('input',e=>{if(e.target.id==='label')draft.label=e.target.value.slice(0,40)});
-document.addEventListener('change',e=>{if(e.target.id==='time'&&e.target.value){const[h,m]=e.target.value.split(':').map(Number);draft.h=h;draft.m=m;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.edit)e.target.click()});
-render();setTimeout(()=>{$('#splash').style.opacity=0;setTimeout(()=>$('#splash').remove(),300)},800);
+function renderAlarms(){const list=[...st.alarms].filter(a=>!st.tests.includes(a.id)).sort((x,y)=>x.h*60+x.m-(y.h*60+y.m));
+  $('#screen').innerHTML=`<h1 style="margin-top:14px">Alarme</h1>${list.length?'':'<div class="card"><b>Noch keine Alarme.</b><div class="small muted">Tippe auf „Alarm hinzufügen“.</div></div>'}
+   ${list.map(a=>`<div class="row ${a.on?'':'dis'}" data-id="${a.id}"><div style="flex:1"><div class="t">${pad(a.h)}:${pad(a.m)}</div><div class="small muted">${esc(a.label||'Alarm')} · ${repeatText(a)} · ${LEVEL[a.level]}</div></div>
+     <button class="tog ${a.on?'on':''}" data-tog="${a.id}" aria-label="Alarm ${pad(a.h)}:${pad(a.m)}" aria-pressed="${a.on}"></button></div>`).join('')}`;
+  $('#dock').innerHTML=`<button class="primary" id="add">+&nbsp; Alarm hinzufügen</button>`;$('#add').onclick=()=>openEditor(null);
+  $$('.row').forEach(r=>r.onclick=e=>{if(e.target.dataset.tog)return;openEditor(st.alarms.find(a=>a.id===r.dataset.id))});
+  $$('[data-tog]').forEach(b=>b.onclick=()=>{const a=st.alarms.find(a=>a.id===b.dataset.tog);
+    if(!a.on&&st.alarms.filter(x=>x.on&&x.id!==a.id&&!st.tests.includes(x.id)).length>=access().maxAlarms){showPay=true;render();return}
+    a.on=!a.on;if(a.on&&!a.days.length)a.at=+onceDate(a);save();renderAlarms()})}
+
+function newAlarm(){const acc=access();return{id:Math.random().toString(36).slice(2),h:6,m:30,days:[1,2,3,4,5],on:true,label:'',sound:'aufbruch',level:'normal',partner:'off',backup:true,gentle:false,
+  missions:st.missions.filter(m=>m.on&&acc.missions.includes(m.type)&&(m.type!=='code'||st.code)).map(m=>m.type)}}
+function openEditor(a){draft=a?JSON.parse(JSON.stringify(a)):newAlarm();draft.isNew=!a;view='edit';render()}
+function onceDate(a){const d=new Date();d.setHours(a.h,a.m,0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d}
+function renderEdit(){const a=draft,acc=access();
+  $('#screen').innerHTML=`<div class="top"><button class="link" id="cancel">Abbrechen</button><b>${a.isNew?'Neuer Alarm':'Alarm bearbeiten'}</b><span style="width:70px"></span></div>
+    <input class="timein" type="time" id="time" value="${pad(a.h)}:${pad(a.m)}" aria-label="Weckzeit">
+    <div class="sec"><span class="over">Wiederholen</span><div class="seg">${PRESETS.map(p=>`<button data-p="${p[1].join(',')}" class="${p[1].length===a.days.length&&p[1].every(d=>a.days.includes(d))?'on':''}">${p[0]}</button>`).join('')}</div>
+      <div class="days">${DAYS.map(d=>`<button data-d="${d}" class="${a.days.includes(d)?'on':''}" aria-pressed="${a.days.includes(d)}">${DN[d]}</button>`).join('')}</div></div>
+    <div class="sec"><span class="over">Bezeichnung</span><input class="txt" id="label" maxlength="40" placeholder="z. B. Arbeit" value="${esc(a.label)}"></div>
+    <div class="sec"><span class="over">Ton</span><div class="chips">${Object.entries(SOUNDS).map(([k,s])=>`<button class="chip ${a.sound===k?'on':''}" data-s="${k}">${s[0]}</button>`).join('')}</div></div>
+    <div class="sec"><span class="over">Weckstufe</span><div class="seg">${Object.keys(LEVEL).map(k=>`<button data-l="${k}" class="${a.level===k?'on':''}">${LEVEL[k]}</button>`).join('')}</div><p class="small muted">${LEVELSUB[a.level]}</p></div>
+    <div class="sec"><span class="over">Missionen</span><div class="mgrid">${TYPES.map(t=>{const ok=acc.missions.includes(t);return`<button data-m="${t}" class="${a.missions.includes(t)?'on':''} ${ok?'':'locked'}">${ok?MT[t][1]:'🔒'} ${MT[t][0]}</button>`}).join('')}</div>
+      <p class="small muted">Wach! wählt morgens ${MCOUNT[a.level]} davon aus.${!st.code?' Wach-Code zuerst in den Einstellungen festlegen.':''}</p></div>
+    <div class="sec"><span class="over">Partner-Modus</span><div class="seg">${Object.keys(PARTNER).map(k=>`<button data-pm="${k}" class="${a.partner===k?'on':''}" ${acc.full?'':'disabled'}>${PARTNER[k]}</button>`).join('')}</div><p class="small muted">${acc.full?PHINT[a.partner]:'Teil von Wach! Plus.'}</p></div>
+    <div class="card"><div style="display:flex;gap:14px;align-items:center"><div><b>Sanftes Aufwachen</b><div class="small muted">Leiser Ton 30 Minuten vorher, danach steigt der Alarm langsam an.</div></div><button class="tog ${a.gentle?'on':''}" id="gt" aria-pressed="${a.gentle}" aria-label="Sanftes Aufwachen"></button></div>
+      <div style="display:flex;gap:14px;align-items:center;margin-top:16px"><div><b>Backup-Alarm</b><div class="small muted">Klingelt nach 5 und nach 10 Minuten erneut, bis du wirklich wach bist.</div></div><button class="tog ${a.backup?'on':''}" id="bk" aria-pressed="${a.backup}" aria-label="Backup-Alarm"></button></div></div>
+    <p class="small" id="err" style="color:var(--err)"></p>
+    ${a.isNew?'':'<button class="secondary danger" id="del">Alarm löschen</button>'}`;
+  $('#dock').innerHTML=`<button class="primary" id="save">Alarm speichern</button>`;
+  $('#cancel').onclick=()=>{stopSound();view='tabs';render()};
+  $('#time').onchange=e=>{const[h,m]=e.target.value.split(':').map(Number);if(!isNaN(h)){a.h=h;a.m=m}};
+  $('#label').oninput=e=>a.label=e.target.value;
+  $$('[data-p]').forEach(b=>b.onclick=()=>{a.days=b.dataset.p?b.dataset.p.split(',').map(Number):[];renderEdit()});
+  $$('[data-d]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;a.days=a.days.includes(d)?a.days.filter(x=>x!==d):[...a.days,d];renderEdit()});
+  $$('[data-s]').forEach(b=>b.onclick=()=>{a.sound=b.dataset.s;startSound(a,true);renderEdit()});
+  $$('[data-l]').forEach(b=>b.onclick=()=>{a.level=b.dataset.l;renderEdit()});
+  $$('[data-pm]').forEach(b=>b.onclick=()=>{a.partner=b.dataset.pm;renderEdit()});
+  $$('[data-m]').forEach(b=>b.onclick=()=>{const t=b.dataset.m;if(!acc.missions.includes(t)){showPay=true;render();return}if(t==='code'&&!st.code){$('#err').textContent='Lege zuerst einen Wach-Code fest (Einstellungen → Wach-Code).';return}
+    a.missions=a.missions.includes(t)?a.missions.filter(x=>x!==t):[...a.missions,t];renderEdit()});
+  $('#gt').onclick=()=>{a.gentle=!a.gentle;renderEdit()};$('#bk').onclick=()=>{a.backup=!a.backup;renderEdit()};
+  $('#del')&&($('#del').onclick=()=>{if(confirm('Diesen Alarm löschen?')){st.alarms=st.alarms.filter(x=>x.id!==a.id);save();view='tabs';render()}});
+  $('#save').onclick=()=>{if(!a.missions.length){$('#err').textContent='Wähle mindestens eine Mission.';return}stopSound();unlock();
+    const old=st.alarms.find(x=>x.id===a.id);const x={...a};delete x.isNew;if(!x.days.length)x.at=+onceDate(x);
+    if(x.on&&!(old&&old.on)&&st.alarms.filter(y=>y.on&&y.id!==x.id&&!st.tests.includes(y.id)).length>=access().maxAlarms){x.on=false;showPay=true}
+    st.alarms=st.alarms.filter(y=>y.id!==x.id).concat(x);save();view='tabs';tab=tab==='alarms'?'alarms':'home';toast='';render()}}
+
+function renderCheck(){$('#screen').innerHTML=`<div class="top"><button class="link" id="back">‹ Zurück</button><b>Alarm-Check</b><span style="width:60px"></span></div>
+    <div class="card"><b>${ctx?'Ton ist bereit':'Ton noch nicht freigegeben'}</b><div class="small muted">Browser spielen Ton erst nach einer Berührung ab. In der iOS-App übernimmt das der Systemalarm.</div></div>
+    <div class="card"><b>Tab offen lassen</b><div class="small muted">Ein geschlossener Tab kann nicht klingeln. Die echte App klingelt auch gesperrt und stumm.</div></div>
+    <div class="card"><b>Backup-Alarme</b><div class="small muted">Jeder Alarm klingelt nach 5 und 10 Minuten erneut, bis die Mission geschafft ist.</div></div>
+    <button class="secondary" id="t30">⏰&nbsp; Test-Alarm in 30 Sekunden</button><div style="height:10px"></div><button class="secondary" id="t10">Test-Alarm in 10 Sekunden</button>`;
+  $('#dock').innerHTML=`<button class="primary" id="back2">Alles ist bereit</button>`;
+  $('#back').onclick=$('#back2').onclick=()=>{view='tabs';render()};$('#t30').onclick=()=>{addTest(30);view='tabs';tab='home';render()};$('#t10').onclick=()=>{addTest(10);view='tabs';tab='home';render()}}
+function addTest(sec){unlock();const t=new Date(Math.ceil((Date.now()+sec*1000)/1000)*1000);
+  const a={...newAlarm(),h:t.getHours(),m:t.getMinutes(),days:[],at:+t,label:'Test-Alarm',level:'gentle',missions:['math']};
+  st.alarms.push(a);st.tests.push(a.id);save();toast='Test-Alarm um '+t.toLocaleTimeString('de-DE')+'. Lass diesen Tab offen.';return t}
+
+function renderRing(){const s=$('#screen');s.style.padding='0';$('#dock').innerHTML='';const a=ringing.a;
+  if(flow.stage==='done'){const v=flow.verified;
+    s.innerHTML=`<div class="ring"><div style="font-size:56px">☀️</div><h1>${v?'Du bist wach.':'Geschafft.'} ${hm(new Date())}.</h1>${flow.cmp?`<p class="muted">${flow.cmp}</p>`:''}
+      ${flow.fbDone?'':`<span class="over" style="margin-top:18px">Wie war die Mission?</span><div class="chips"><button class="chip" data-f="easy">Zu leicht</button><button class="chip" data-f="ok">Genau richtig</button><button class="chip" data-f="hard">Zu schwer</button></div>`}
+      <div style="margin-top:auto"></div>${access().full?'<button class="primary" id="routine">Morgenroutine starten</button><div style="height:10px"></div><button class="secondary" id="over">Zur Übersicht</button>':'<button class="primary" id="over">Zur Übersicht</button>'}</div>`;
+    $$('[data-f]').forEach(b=>b.onclick=()=>{const d=b.dataset.f==='easy'?15:b.dataset.f==='hard'?-15:0;new Set(flow.missions).forEach(t=>{const m=st.missions.find(m=>m.type===t);if(m)m.prio=Math.max(0,Math.min(100,m.prio+d))});flow.fbDone=true;save();renderRing()});
+    $('#over').onclick=()=>{closeWake();tab='home';render()};$('#routine')&&($('#routine').onclick=()=>{closeWake();tab='home';render();setTimeout(()=>$('[data-rt]')&&$('[data-rt]').scrollIntoView({behavior:'smooth'}),50)});return}
+  if(['wait','confirm','vring'].includes(flow.stage)){const w=flow.stage==='wait';
+    s.innerHTML=`<div class="ring"><h1>${w?'Geschafft. '+hm(new Date())+'.':flow.stage==='confirm'?'Zeit für den Check.':'Bist du noch wach?'}</h1>
+      <p class="muted">${w?'Bleib 5 Minuten wach. Wir prüfen es.':flow.stage==='confirm'?'Geh in die Küche und tippe auf „Ich bin wach“.':'Du hast den Check verpasst. Tippe auf „Ich bin wach“. In 5 Minuten prüfen wir noch einmal.'}</p>
+      ${w?`<div class="big2" id="vcount">${mmss((flow.vUntil-Date.now())/1000)}</div><p style="text-align:center">Danach: Geh in die Küche und tippe auf „Ich bin wach“.</p>`
+        :`<div style="margin:auto 0"><button class="huge" id="awake">☀<br>Ich bin wach</button>${flow.stage==='confirm'?`<p class="small muted" style="text-align:center">Noch <span id="vcount">${mmss((flow.vUntil-Date.now())/1000)}</span></p>`:''}</div>`}
+      ${exitBtn()}</div>`;$('#awake')&&($('#awake').onclick=confirmAwake);bindExit();return}
+  const t=cur(),rem=(flow.deadline-Date.now())/1000;
+  s.innerHTML=`<div class="ring" style="height:auto;min-height:100%"><div style="font-size:48px;font-weight:800;color:var(--lime);font-variant-numeric:tabular-nums">${hm(new Date(ringing.o))}</div>
+    <h1>Aufstehen!</h1><p class="muted" style="margin:0">Löse die Aufgabe, um den Alarm zu beenden.</p>
+    <div class="small muted" style="display:flex;margin-top:16px;font-weight:700"><span style="flex:1">Mission ${flow.idx+1} von ${flow.missions.length} · ${MT[t][1]} ${MT[t][0]}</span><span id="remain">${mmss(rem)}</span></div>
+    <div class="bar"><i id="rbar" style="width:${rem/limit(t)*100}%"></i></div>
+    <div id="mission">${missionHTML(t)}</div>
+    ${flow.fb?`<p class="small" role="status" style="text-align:center;color:var(--err)">${esc(flow.fb)}</p>`:''}
+    ${!flow.alt?'<button class="link" id="alt" style="color:var(--ink2);width:100%">Barrierefreie Alternative</button>':''}
+    ${a.partner!=='off'?`<p class="small" style="text-align:center;color:var(--lime)">Partner-Modus aktiv · ${PARTNER[a.partner]}</p>`:''}
+    ${exitBtn()}</div>`;
+  bindMission(t);bindExit();$('#alt')&&($('#alt').onclick=()=>{flow.alt=true;if(['photo','toothbrush','code','light'].includes(t)&&t!=='light'){flow.missions[flow.idx]='math';}newTask();restartTimer();render()})}
+function exitBtn(){return'<button class="exit" id="exit" aria-label="Notausstieg: 5 Sekunden gedrückt halten"><i id="exitbar"></i><span>Notausstieg – 5 Sek. halten</span></button>'}
+function bindExit(){const b=$('#exit');let t0=0,raf=0;const stop=()=>{cancelAnimationFrame(raf);t0=0;$('#exitbar')&&($('#exitbar').style.width='0')};
+  const step=()=>{const p=(Date.now()-t0)/5000;$('#exitbar').style.width=Math.min(100,p*100)+'%';if(p>=1){stop();emergency()}else raf=requestAnimationFrame(step)};
+  b.onpointerdown=e=>{e.preventDefault();t0=Date.now();raf=requestAnimationFrame(step)};b.onpointerup=b.onpointerleave=b.onpointercancel=stop;
+  b.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&confirm('Alarm über den Notausstieg beenden? Die Backup-Alarme für heute werden entfernt.'))emergency()}}
+function missionHTML(t){
+  if(t==='math'){const p=flow.prob;if(flow.alt){const ans=solve(p);const opts=[ans,ans+rnd(1,3),ans-rnd(1,3),ans+10].sort(()=>Math.random()-.5);
+      return`<div class="prob" aria-label="Aufgabe">${p[0]} ${p[1]} ${p[2]}</div><div class="pad">${opts.map(o=>`<button data-opt="${o}">${o}</button>`).join('')}</div>`}
+    return`<div class="prob" aria-label="Aufgabe">${p[0]} ${p[1]} ${p[2]} = ?</div><div class="ans" id="ans" aria-live="polite">${flow.input||'&nbsp;'}</div>
+      <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Löschen">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok" aria-label="Antwort senden">✓</button></div>`}
+  if(t==='shake'){const target=flow.alt?10:flow.diff==='easy'?20:30;return`<div class="prob">${flow.shake}/${target}</div><p class="muted" style="text-align:center">${flow.alt?'Tippe 10-mal auf den Knopf.':'Schüttle dein Handy kräftig. Am Computer: auf den Knopf tippen.'}</p><button class="primary" id="shk">📳 Schütteln</button>`}
+  if(t==='memory')return`<p class="muted" style="text-align:center">Finde alle Paare.</p><div class="mem">${flow.cards.map((c,i)=>`<button data-c="${i}" class="${c.done?'done':c.open?'open':''}" aria-label="${c.open||c.done?c.s:'Verdeckte Karte'}">${c.open||c.done?c.s:''}</button>`).join('')}</div>`;
+  if(t==='steps')return`<div class="prob">${flow.steps}/20</div><p class="muted" style="text-align:center">Geh ein paar Schritte. Am Computer: auf den Knopf tippen.</p><button class="primary" id="stp">🚶 Schritt</button>`;
+  if(t==='code')return`<p class="muted" style="text-align:center">Gib deinen Wach-Code ein – er liegt in einem anderen Raum.</p><div class="ans" id="ans">${'•'.repeat((flow.input||'').length)||'&nbsp;'}</div>
+      <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">✓</button></div>`;
+  const task={green:'Fotografiere etwas Grünes.',toothbrush:'Fotografiere deine Zahnbürste.',light:'Mach das Licht an und fotografiere den Raum.'}[flow.photo];
+  if(flow.alt&&flow.photo==='light')return`<p class="muted" style="text-align:center">Halte den Knopf 10 Sekunden, während das Licht an ist.</p><button class="primary" id="hold">Gedrückt halten</button>`;
+  return`<p style="text-align:center;font-weight:700">${task}</p><p class="small muted" style="text-align:center">Das Foto wird nur hier im Browser ausgewertet und nicht gespeichert.</p>
+    <label class="primary" style="display:grid;place-items:center;cursor:pointer">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" id="cam" hidden></label>`}
+function bindMission(t){
+  $$('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;duck();if(k==='del'){flow.input=(flow.input||'').slice(0,-1)}else if(k==='ok'){
+      if(t==='math'){if(+flow.input===solve(flow.prob)&&flow.input!=='')return success();$('#ans').classList.add('err');setTimeout(()=>fail('Falsch. Neue Aufgabe.'),300);return}
+      if(flow.input===st.code)return success();$('#ans').classList.add('err');setTimeout(()=>fail('Falscher Code.'),300);return}
+    else if((flow.input||'').length<(t==='code'?4:3))flow.input=(flow.input||'')+k;
+    $('#ans').innerHTML=t==='code'?('•'.repeat(flow.input.length)||'&nbsp;'):(flow.input||'&nbsp;')});
+  $$('[data-opt]').forEach(b=>b.onclick=()=>+b.dataset.opt===solve(flow.prob)?success():fail('Falsch. Neue Aufgabe.'));
+  if($('#shk')){const target=flow.alt?10:flow.diff==='easy'?20:30;const inc=()=>{flow.shake++;duck();if(flow.shake>=target)return success();$('.prob').textContent=flow.shake+'/'+target};$('#shk').onclick=inc;
+    let lastT=0;window.ondevicemotion=e=>{if(!ringing||cur()!=='shake')return;const g=e.acceleration||{};const m=Math.hypot(g.x||0,g.y||0,g.z||0)/9.81;if(m>1.4&&Date.now()-lastT>180){lastT=Date.now();inc()}}}
+  $$('[data-c]').forEach(b=>b.onclick=()=>{if(flow.lock)return;const i=+b.dataset.c,c=flow.cards[i];if(c.open||c.done)return;duck();c.open=true;
+    if(flow.first==null){flow.first=i;$('#mission').innerHTML=missionHTML(t);bindMission(t);return}
+    const f=flow.cards[flow.first];if(f.s===c.s){f.done=c.done=true;f.open=c.open=false;flow.first=null;if(flow.cards.every(x=>x.done))return success()}
+    else{flow.lock=true;setTimeout(()=>{f.open=c.open=false;flow.first=null;flow.lock=false;flow.attempts++;if(ringing){$('#mission').innerHTML=missionHTML(t);bindMission(t)}},800)}
+    $('#mission').innerHTML=missionHTML(t);bindMission(t)});
+  if($('#stp'))$('#stp').onclick=()=>{flow.steps++;duck();if(flow.steps>=20)return success();$('.prob').textContent=flow.steps+'/20'};
+  if($('#hold')){let h=0;$('#hold').onpointerdown=()=>{h=setTimeout(success,10000)};$('#hold').onpointerup=$('#hold').onpointerleave=()=>clearTimeout(h)}
+  if($('#cam'))$('#cam').onchange=e=>{const file=e.target.files[0];if(!file)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.drawImage(img,0,0,64,64);
+      const d=g.getImageData(0,0,64,64).data;let green=0,lum=0;for(let i=0;i<d.length;i+=4){const r=d[i],gg=d[i+1],b=d[i+2];lum+=.2126*r+.7152*gg+.0722*b;if(gg>r*1.15&&gg>b*1.15&&gg>60)green++}
+      const gf=green/4096,ml=lum/4096/255;URL.revokeObjectURL(img.src);
+      if(flow.photo==='green')return gf>=.08?success():fail('Kein Grün erkannt. Versuch es noch einmal.');
+      if(flow.photo==='light')return ml>=.35?success():fail('Noch zu dunkel. Mach das Licht an.');
+      if(confirm('Ist deine Zahnbürste auf dem Foto?'))success();else fail('Versuch es noch einmal.')};img.src=URL.createObjectURL(file)}}
+
+function renderInsights(){const s=stats(),h=range===7?s.w7:s.w30,res=counted();
+  const today=new Date();today.setHours(0,0,0,0);const days=[...Array(range)].map((_,i)=>new Date(+today-(range-1-i)*864e5));
+  const bars=days.map(d=>{const l=res.filter(r=>new Date(r.date).toDateString()===d.toDateString());const ok=l.filter(r=>r.ok).map(r=>r.dur);return l.length?{h:ok.length?Math.min(100,Math.min(...ok)/6e4*8+8):6,miss:!ok.length,d}:null});
+  $('#screen').innerHTML=`<h1 style="margin-top:14px">Insights</h1><div class="seg"><button data-r="7" class="${range===7?'on':''}">7 Tage</button><button data-r="30" class="${range===30?'on':''}">30 Tage</button></div>
+    ${res.length?'':'<div class="card"><b>Noch keine Daten</b><div class="small muted">Nach deinem ersten Weckvorgang siehst du hier, wie es läuft. Test-Alarme zählen nicht.</div></div>'}
+    <div class="stats" style="margin-top:16px"><div class="card"><span class="over">Aufgestanden</span><div class="stat hl">${h.ok}/${range}</div><div class="small muted">Tage</div></div>
+     <div class="card"><span class="over">Streak</span><div class="stat">${s.streak}</div><div class="small muted">${s.streak===1?'Tag':'Tage'}</div></div>
+     <div class="card"><span class="over">Wach-Rate</span><div class="stat">${pct(s.verified)}</div><div class="small muted">bestätigt (30 Tage)</div></div>
+     <div class="card"><span class="over">Ø Zeit</span><div class="stat">${s.avg==null?'–':mmss(s.avg/1000)}</div><div class="small muted">bis zur geschafften Mission</div></div></div>
+    ${s.best?`<div class="card"><span class="over">Beste Mission</span><div style="font-size:20px;font-weight:700">${MT[s.best][1]} ${MT[s.best][0]}</div></div>`:''}
+    <div class="card"><span class="over">Minuten bis wach</span><div class="chart" role="img" aria-label="Diagramm der Weckzeiten">${bars.map(b=>b?`<i class="${b.miss?'miss':''}" style="height:${b.h}%"></i>`:'<i style="height:2%;background:var(--line)"></i>').join('')}</div></div>
+    <p class="small muted">Wach! misst, wann du eine Mission geschafft hast – nicht deinen Schlaf.</p>
+    ${res.length?'<button class="secondary" id="csv">⇪&nbsp; Als CSV exportieren</button>':''}`;
+  $('#dock').innerHTML='';$$('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;renderInsights()});
+  $('#csv')&&($('#csv').onclick=()=>{const rows=['datum,mission,versuche,dauer_sekunden,geschafft,bestaetigt'].concat(res.map(r=>[new Date(r.date).toISOString(),r.mission,r.attempts,Math.round(r.dur/1000),r.ok,r.verified?new Date(r.verified).toISOString():''].join(',')));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='wach-results.csv';a.click()})}
+
+function renderSettings(){const acc=access();
+  const tg=(id,on,t,sub,dis)=>`<div class="item"><div style="flex:1"><div>${t}</div>${sub?`<div class="small muted">${sub}</div>`:''}</div><button class="tog ${on?'on':''}" id="${id}" aria-pressed="${on}" aria-label="${t}" ${dis?'disabled style="opacity:.4"':''}></button></div>`;
+  $('#screen').innerHTML=`<h1 style="margin-top:14px">Einstellungen</h1>
+    <div class="card list"><span class="over">Missionen</span><div class="item" id="mset" role="button" style="cursor:pointer"><div style="flex:1">Missionen verwalten<div class="small muted">${st.missions.filter(m=>m.on).length} aktiv · min. 3</div></div>›</div>
+      <div class="item"><div style="flex:1">Wach-Code<div class="small muted">${st.code?'Festgelegt':'Nicht festgelegt'} · 4 Ziffern, Zettel in einen anderen Raum legen</div></div><button class="chip" id="code">${st.code?'Ändern':'Festlegen'}</button></div></div>
+    <div class="card list"><span class="over">Wach-Bestätigung</span>${tg('ver',st.verify,'Nach 5 Minuten prüfen','Wieder eingeschlafen? Dann klingelt es erneut.',!acc.full)}${tg('demo',st.demoVerify,'Test: 20 Sekunden statt 5 Minuten','Nur im Browser-Prototyp')}</div>
+    <div class="card list"><span class="over">Datenschutz</span>${tg('ana',st.analytics,'Anonyme Nutzungsstatistik','Standardmäßig aus. Wird nur auf diesem Gerät gezählt.')}
+      <div class="small muted" style="padding:8px 0">Kein Konto, keine Cloud. Fotos werden nur auf dem Gerät ausgewertet und nie gespeichert.</div></div>
+    <div class="card list"><span class="over">Abo</span><div class="item"><div style="flex:1">Wach! Plus</div><span class="muted">${st.premium?'Aktiv':acc.intro?'Kennenlernphase':'Kostenlos'}</span></div>
+      ${st.premium?'':'<div class="item"><button class="link" id="pay">Wach! Plus ansehen</button></div>'}
+      <div class="item"><button class="link" id="sim">Test: Kennenlernphase beenden</button></div></div>
+    <div class="card list"><span class="over">Über</span><div class="item"><div style="flex:1">Version</div><span class="muted">1.0 (Browser)</span></div></div>
+    <button class="secondary danger" id="reset">App zurücksetzen</button>`;
+  $('#dock').innerHTML='';
+  $('#mset').onclick=()=>{view='mset';render()};
+  $('#code').onclick=()=>{const c=prompt('Wach-Code (4 Ziffern):',st.code||'');if(c==null)return;if(/^\d{4}$/.test(c)){st.code=c;save();renderSettings()}else alert('Bitte genau 4 Ziffern eingeben.')};
+  $('#ver').onclick=()=>{if(!acc.full)return;st.verify=!st.verify;save();renderSettings()};$('#demo').onclick=()=>{st.demoVerify=!st.demoVerify;save();renderSettings()};
+  $('#ana').onclick=()=>{st.analytics=!st.analytics;save();renderSettings()};
+  $('#pay')&&($('#pay').onclick=()=>{showPay=true;render()});
+  $('#sim').onclick=()=>{st.install=Date.now()-73*3600e3;const fake=Math.max(0,3-counted().filter(r=>r.ok).length);for(let i=0;i<fake;i++)st.results.push({id:'demo'+i+Date.now(),alarm:'demo',date:Date.now()-(i+1)*864e5,mission:'math',attempts:1,dur:(2+i)*6e4,ok:true,verified:Date.now()});
+    st.paywallShown=false;save();checkPaywall();render()};
+  $('#reset').onclick=()=>{if(confirm('Alle Alarme, Ergebnisse und Einstellungen löschen?')){localStorage.removeItem('wach.v2');location.reload()}}}
+function renderMissionSettings(){const acc=access();let hint='';
+  const draw=()=>{$('#screen').innerHTML=`<div class="top"><button class="link" id="back">‹ Zurück</button><b>Missionen</b><span style="width:60px"></span></div>
+    <div class="card list">${st.missions.map(m=>{const ok=acc.missions.includes(m.type);return`<div class="item"><span style="font-size:22px">${MT[m.type][1]}</span><div style="flex:1">${MT[m.type][0]}<div class="small muted">${ok?MT[m.type][2]:'Wach! Plus'}</div></div>
+      ${ok?`<button class="tog ${m.on?'on':''}" data-mt="${m.type}" aria-pressed="${m.on}" aria-label="${MT[m.type][0]}"></button>`:'<button class="chip" data-lock="1">🔒</button>'}</div>`}).join('')}</div>
+    <p class="small ${hint?'':'muted'}" style="${hint?'color:var(--warn)':''}">${hint||'Wach! wählt morgens zufällig aus deinen aktiven Missionen und lernt, welche dir liegen.'}</p>`;
+    $('#dock').innerHTML='';$('#back').onclick=()=>{view='tabs';render()};$$('[data-lock]').forEach(b=>b.onclick=()=>{showPay=true;render()});
+    $$('[data-mt]').forEach(b=>b.onclick=()=>{const m=st.missions.find(m=>m.type===b.dataset.mt);
+      if(m.on&&st.missions.filter(x=>x.on).length<=3){hint='Mindestens 3 Missionen müssen aktiv bleiben.';return draw()}
+      if(!m.on&&m.type==='code'&&!st.code){hint='Lege zuerst einen Wach-Code fest.';return draw()}
+      hint='';m.on=!m.on;save();draw()})};draw()}
+
+function renderPaywall(){let sel='yearly';const P={yearly:['Jährlich','7 Tage kostenlos, danach 19,99 € pro Jahr','19,99 €'],monthly:['Monatlich','3,99 € pro Monat, jederzeit kündbar','3,99 €'],lifetime:['Einmalig (Lifetime)','Einmal zahlen, für immer behalten','39,99 €']};
+  $('#tabs').style.display='none';
+  const draw=()=>{$('#screen').innerHTML=`<div class="top"><span></span><button class="link" id="x" aria-label="Schließen" style="color:var(--ink2)">✕</button></div>
+    <h1>Wach! Plus</h1><p class="muted">Du bist ${stats().w30.ok}-mal mit Wach! aufgestanden. Bleib dabei.</p>
+    <p>∞ Unbegrenzt viele Alarme<br>📷 Alle Missionen: Foto, Schritte, Zahnbürste, Licht, Wach-Code<br>👥 Partner-Modus<br>✅ Wach-Bestätigung nach 5 Minuten<br>☑ Morgenroutine</p>
+    <p class="small muted">Kostenlos bleibt: 1 Alarm, Rechnen, Schütteln, Memory und die Backup-Alarme.</p>
+    ${Object.entries(P).map(([k,p])=>`<button class="plan ${sel===k?'on':''}" data-plan="${k}"><span>${sel===k?'◉':'○'}</span><span style="flex:1"><b>${p[0]}</b><br><span class="small muted">${p[1]}</span></span><b>${p[2]}</b></button>`).join('')}
+    <div style="display:flex;justify-content:space-between;margin-top:8px"><button class="link" id="restore" style="color:var(--ink2)">Käufe wiederherstellen</button><button class="link" id="later" style="color:var(--ink2)">Nicht jetzt</button></div>
+    <p class="small muted">Abos verlängern sich automatisch, bis du sie mindestens 24 Stunden vor Ablauf kündigst. Deine Alarme klingeln immer – auch ohne Abo. (Im Browser nur simuliert.)</p>`;
+    $('#dock').innerHTML=`<button class="primary" id="buy">${sel==='yearly'?'Kostenlos testen':'Weiter für '+P[sel][2]}</button>`;
+    $$('[data-plan]').forEach(b=>b.onclick=()=>{sel=b.dataset.plan;draw()});
+    $('#x').onclick=$('#later').onclick=()=>{showPay=false;render()};$('#restore').onclick=()=>alert(st.premium?'Wach! Plus ist aktiv.':'Keine Käufe gefunden.');
+    $('#buy').onclick=()=>{st.premium=true;save();showPay=false;toast='Wach! Plus ist aktiv. Danke!';render()}};draw()}
+
+function renderOnboarding(tick){const N=7;$('#tabs').style.display='none';
+  if(tick){const c=$('#obc');if(c&&obTest)c.textContent=obTest>Date.now()?mmss((obTest-Date.now())/1000):'Klingelt …';return}
+  const dots=`<div class="dots" aria-label="Schritt ${ob+1} von ${N}">${[...Array(N)].map((_,i)=>`<i class="${i<=ob?'on':''}"></i>`).join('')}</div>`;
+  const page=(ic,t,x)=>`<div style="font-size:56px;margin-top:40px">${ic}</div><h1>${t}</h1><p class="muted">${x}</p>`;
+  let body='',btn='<button class="primary" id="next">Weiter</button>';
+  if(ob===0)body=page('☀️','Wach!','Der Wecker, der erst aufhört, wenn du wirklich aufgestanden bist.');
+  if(ob===1)body=page('💤','Snooze ist der Feind.','Ausschalten im Halbschlaf ist zu leicht. Wach! macht es dir schwer: Erst eine kurze Aufgabe, dann ist Ruhe.');
+  if(ob===2)body=`<h1 style="margin-top:40px">So funktioniert’s</h1><p><b>🧠 Missionen</b><br><span class="muted small">Rechnen, Schütteln, Memory, Foto und mehr. Wach! passt die Schwierigkeit an.</span></p>
+    <p><b>⏰ Backup-Alarme</b><br><span class="muted small">Klingelt nach 5 und 10 Minuten erneut, falls du nicht reagierst.</span></p><p><b>✅ Wach-Bestätigung</b><br><span class="muted small">5 Minuten später fragen wir nach. Wieder eingeschlafen? Dann klingelt es.</span></p>`;
+  if(ob===3)body=`<h1 style="margin-top:40px">Wann willst du aufstehen?</h1><input class="timein" type="time" id="obt" value="${obTime}" aria-label="Weckzeit">
+    <div class="days">${DAYS.map(d=>`<button data-d="${d}" class="${obDays.includes(d)?'on':''}" aria-pressed="${obDays.includes(d)}">${DN[d]}</button>`).join('')}</div>`;
+  if(ob===4){body=page('🔔','Damit der Alarm sicher klingelt','Wach! braucht Mitteilungen und – ab iOS 26 – die Erlaubnis für „Wecker & Timer“. Dann klingelt es auch im Stummmodus und im Fokus. Im Browser: Ton freigeben.');btn='<button class="primary" id="allow">Erlauben</button>'}
+  if(ob===5){body=`<h1 style="margin-top:40px">Der 2-Minuten-Test</h1><p class="muted">Wir lassen jetzt einen echten Alarm klingeln. So weißt du heute schon, dass er morgen funktioniert.</p>
+    ${obTest?`<div class="card"><span class="over">Test-Alarm</span><div class="big" id="obc" style="color:var(--lime)">${mmss((obTest-Date.now())/1000)}</div><div class="small muted">Lass diesen Tab offen.</div></div>`:''}`;
+    btn=obTest?'<button class="primary" id="next">Weiter</button>':'<button class="primary" id="test">Test-Alarm in 30 Sekunden</button><div style="height:10px"></div><button class="secondary" id="next">Später testen</button>'}
+  if(ob===6){body=`<div style="font-size:56px;margin-top:40px">✅</div><h1>Alles bereit.</h1><p class="muted">Dein Alarm um ${obTime} steht. Schläft jemand neben dir? Wähle den Partner-Modus.</p>
+    <div class="seg">${Object.keys(PARTNER).map(k=>`<button data-pm="${k}" class="${(st.obPartner||'off')===k?'on':''}">${PARTNER[k]}</button>`).join('')}</div><p class="small muted">${PHINT[st.obPartner||'off']}</p>`;btn='<button class="primary" id="go">Los geht’s</button>'}
+  $('#screen').innerHTML=dots+body;$('#dock').innerHTML=btn;
+  $('#next')&&($('#next').onclick=()=>{ob++;renderOnboarding()});
+  $('#obt')&&($('#obt').onchange=e=>obTime=e.target.value);
+  $$('[data-d]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;obDays=obDays.includes(d)?obDays.filter(x=>x!==d):[...obDays,d];renderOnboarding()});
+  $('#allow')&&($('#allow').onclick=async()=>{unlock();try{'Notification'in window&&await Notification.requestPermission()}catch(e){}ob++;renderOnboarding()});
+  $('#test')&&($('#test').onclick=()=>{obTest=+addTest(30);toast='';renderOnboarding()});
+  $$('[data-pm]').forEach(b=>b.onclick=()=>{st.obPartner=b.dataset.pm;renderOnboarding()});
+  $('#go')&&($('#go').onclick=()=>{const[h,m]=obTime.split(':').map(Number);const a={...newAlarm(),h,m,days:obDays,partner:st.obPartner||'off'};if(!a.days.length)a.at=+onceDate(a);
+    st.alarms.push(a);st.onboarded=true;delete st.obPartner;save();view='tabs';tab='home';render()})}
+
+document.addEventListener('pointerdown',unlock,{once:true});
+setTimeout(()=>{$('#splash').style.opacity=0;setTimeout(()=>$('#splash').remove(),300)},700);
+render();
 }
 </script>
 </body>

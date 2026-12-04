@@ -1,0 +1,61 @@
+{
+  "identifier" : "7C3A1E52",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "39.99",
+      "familyShareable" : false,
+      "internalID" : "6740000003",
+      "localizations" : [
+        { "description" : "Wach! Plus für immer", "displayName" : "Wach! Lifetime", "locale" : "de" }
+      ],
+      "productID" : "wach.lifetime",
+      "referenceName" : "Wach Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_failTransactionsEnabled" : false },
+  "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [],
+      "name" : "Wach! Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "19.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740000002",
+          "introductoryOffer" : { "internalID" : "6740000012", "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
+          "localizations" : [
+            { "description" : "Alle Missionen, Partner-Modus, Wach-Bestätigung", "displayName" : "Wach! Plus jährlich", "locale" : "de" }
+          ],
+          "productID" : "wach.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Wach Plus Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "3.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6740000001",
+          "localizations" : [
+            { "description" : "Alle Missionen, Partner-Modus, Wach-Bestätigung", "displayName" : "Wach! Plus monatlich", "locale" : "de" }
+          ],
+          "productID" : "wach.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Wach Plus Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 4, "minor" : 0 }
+}

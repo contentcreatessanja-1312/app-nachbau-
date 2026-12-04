@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "For photo missions in the morning. Photos are analysed on the device only and never stored.";
+"NSMotionUsageDescription" = "For the shake and step missions. Measured only during the mission.";
+"NSAlarmKitUsageDescription" = "Wach! schedules your alarms as system alarms so they ring even in silent mode and Focus.";
