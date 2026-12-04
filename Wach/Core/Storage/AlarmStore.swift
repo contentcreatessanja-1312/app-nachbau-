@@ -18,7 +18,7 @@ final class AlarmStore: ObservableObject {
         load()
     }
 
-    static var defaultURL: URL {
+    nonisolated static var defaultURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("Wach", isDirectory: true).appendingPathComponent("alarms.json")
     }
