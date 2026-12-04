@@ -85,10 +85,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <ol class="muted">
       <li><b>Alarm anlegen:</b> „Alarm hinzufügen“, Uhrzeit und Tage wählen, speichern. Die Karte oben zeigt den nächsten Alarm und die verbleibende Schlafzeit.</li>
       <li><b>Test-Alarm:</b> Tippe auf „Alarm-Check“, dann auf „Test-Alarm in 1 Minute“ (oder „in 10 Sekunden“). Lass diesen Tab offen.</li>
-      <li><b>Weckscreen:</b> Der Ton wird lauter, je nach Weckstufe. „Ich bin wach“ beendet ihn. Mit „Schlummern (nur Test)“ siehst du, wie der Backup-Alarm 5 Minuten später einspringt.</li>
+      <li><b>Weckscreen:</b> Der Ton wird lauter, je nach Weckstufe. „Ich bin wach“ beendet ihn. Mit „Schlummern (nur Test)“ siehst du, wie die Backup-Alarme 5 und 10 Minuten später einspringen.</li>
       <li><b>Partner-Modus „Vibration“:</b> kein Ton, das Handy vibriert (sofern der Browser Vibration kann).</li>
     </ol>
-    <p class="note">Das ist eine Vorschau im Browser mit derselben Planungslogik wie die iOS-App (Backup +5 Min., Wochentage, einmalige Alarme). Ein Browser-Tab kann nicht wecken, wenn er geschlossen oder das Handy gesperrt ist. Das schafft nur die echte App mit Systemalarmen. Alarme bleiben nur in diesem Browser gespeichert.</p>
+    <p class="note">Das ist eine Vorschau im Browser mit derselben Planungslogik wie die iOS-App (Backup +5 und +10 Min., Wochentage, einmalige Alarme). Ein Browser-Tab kann nicht wecken, wenn er geschlossen oder das Handy gesperrt ist. Das schafft nur die echte App mit Systemalarmen. Alarme bleiben nur in diesem Browser gespeichert.</p>
   </div>
 </div>
 <script>
@@ -99,7 +99,7 @@ const pad=n=>String(n).padStart(2,'0');
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const DAYS=[1,2,3,4,5,6,0], DN=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const LEVEL={gentle:'Sanft',normal:'Normal',hard:'Hartnäckig'}, LEVELSUB={gentle:'Leiser Start, eine einfache Mission.',normal:'Klarer Alarm, zwei Missionen.',hard:'Lauter Alarm, drei Missionen, kein einfaches Entkommen.'};
-const PARTNER={off:'Aus',vibration:'Vibration',headphones:'Kopfhörer'};
+const PARTNER={off:'Aus',vibration:'Vibration',headphones:'Kopfhörer',watch:'Watch'};
 const SOUNDS={aufbruch:['Aufbruch',[523,659,784,1046],1.6],morgenlicht:['Morgenlicht',[392,494,587],2.4],klar:['Klar',[1318,1318,1318],0.9]};
 const PRESETS=[['Einmal',[]],['Täglich',[0,1,2,3,4,5,6]],['Werktags',[1,2,3,4,5]],['Wochenende',[0,6]]];
 const BACKUP=5*60e3;
@@ -125,7 +125,7 @@ function fires(now){
   for(const a of alarms)for(const o of occurrences(a,new Date(now-BACKUP),new Date(+now+15*864e5))){
     if(done.has(key(a,o)))continue;
     list.push({a,o,kind:'main',at:+o});
-    if(a.backup)list.push({a,o,kind:'backup',at:+o+BACKUP});
+    if(a.backup){list.push({a,o,kind:'backup',at:+o+BACKUP});list.push({a,o,kind:'backup',at:+o+2*BACKUP})}
   }
   return list.filter(f=>f.at>now).sort((x,y)=>x.at-y.at);
 }
@@ -155,13 +155,13 @@ function stopSound(){clearInterval(loop);clearInterval(vib);loop=vib=null;if(gai
 let last=Date.now();
 setInterval(()=>{const now=Date.now();$('#sb').textContent=hm(new Date());
   if(!ringing){const due=[];for(const a of alarms)for(const o of occurrences(a,new Date(now-BACKUP-2000),new Date(now))){
-      if(done.has(key(a,o)))continue;for(const at of [+o,...(a.backup?[+o+BACKUP]:[])])if(at>last&&at<=now)due.push({a,o,kind:at===+o?'main':'backup'})}
+      if(done.has(key(a,o)))continue;for(const at of [+o,...(a.backup?[+o+BACKUP,+o+2*BACKUP]:[])])if(at>last&&at<=now)due.push({a,o,kind:at===+o?'main':'backup'})}
     if(due.length)openRing(due[0])}
   last=now;if(view==='home'&&!ringing)renderHome(true);if(ringing)$('#rclock')&&($('#rclock').textContent=hm(new Date()))},1000);
 
 function openRing(f){ringing=f;view='ring';startSound(f.a);render()}
-function wake(){const f=ringing;stopSound();done.add(key(f.a,f.o));if(!f.a.days.length)f.a.on=false;ringing=null;view='home';save();toast='Geschafft. '+hm(new Date())+'. Backup-Alarm entfernt.';render()}
-function snooze(){stopSound();ringing=null;view='home';toast='Alarm gestoppt, ohne „Ich bin wach“. Der Backup-Alarm bleibt geplant.';render()}
+function wake(){const f=ringing;stopSound();done.add(key(f.a,f.o));if(!f.a.days.length)f.a.on=false;ringing=null;view='home';save();toast='Geschafft. '+hm(new Date())+'. Backup-Alarme entfernt.';render()}
+function snooze(){stopSound();ringing=null;view='home';toast='Alarm gestoppt, ohne „Ich bin wach“. Die Backup-Alarme (+5, +10 Min.) bleiben geplant.';render()}
 
 // Screens
 function renderHome(tick){
@@ -184,7 +184,7 @@ function renderCheck(){
   $('#screen').innerHTML=`<div class="top"><button class="link" id="back">‹ Zurück</button><b>Alarm-Check</b><span style="width:60px"></span></div>
     ${[['Ton im Browser',ctx?'Bereit. Der Ton spielt, solange dieser Tab offen ist.':'Wird mit dem ersten Tippen aktiviert.',ctx?'':'warn'],
        ['Tab offen lassen','Ein geschlossener Tab kann nicht wecken. In der iOS-App übernimmt das der Systemalarm.','warn'],
-       ['Backup-Alarm','Klingelt 5 Minuten nach dem Alarm, falls du nicht „Ich bin wach“ tippst.',''],
+       ['Backup-Alarme','Klingeln 5 und 10 Minuten nach dem Alarm, falls du nicht „Ich bin wach“ tippst.',''],
        ['Alle Alarme geplant',fires(Date.now()).length+' Termine inkl. Backup in den nächsten 14 Tagen.','']]
      .map(c=>`<div class="card" style="display:flex;gap:14px;align-items:flex-start"><span class="dot ${c[2]}">${c[2]?'!':'✓'}</span><div><b>${c[0]}</b><div class="small muted">${c[1]}</div></div></div>`).join('')}
     <div class="sec"><span class="over">Test</span><p class="small muted">Plane einen Alarm und warte. So siehst du, dass Wach! wirklich klingelt.</p>
@@ -205,7 +205,7 @@ function renderEdit(){
     <div class="sec"><span class="over">Ton</span>${Object.entries(SOUNDS).map(([k,s])=>`<div class="row" style="cursor:default"><button class="chip ${a.sound===k?'on':''}" data-sound="${k}">${a.sound===k?'✓ ':''}${s[0]}</button><button class="chip" style="margin-left:auto" data-prev="${k}">▶ Vorschau</button></div>`).join('')}</div>
     <div class="sec"><span class="over">Weckstufe</span><div class="seg">${Object.entries(LEVEL).map(([k,v])=>`<button class="${a.level===k?'on':''}" data-level="${k}">${v}</button>`).join('')}</div><p class="small muted">${LEVELSUB[a.level]}</p></div>
     <div class="sec"><span class="over">Partner-Modus</span><div class="seg">${Object.entries(PARTNER).map(([k,v])=>`<button class="${a.partner===k?'on':''}" data-partner="${k}">${v}</button>`).join('')}</div></div>
-    <div class="card" style="display:flex;gap:14px;align-items:center"><div><b>Backup-Alarm</b><div class="small muted">Klingelt 5 Minuten später noch einmal, falls du wieder einschläfst.</div></div><button class="tog ${a.backup?'on':''}" id="bk" aria-label="Backup-Alarm" aria-pressed="${a.backup}"></button></div>
+    <div class="card" style="display:flex;gap:14px;align-items:center"><div><b>Backup-Alarm</b><div class="small muted">Klingelt nach 5 und nach 10 Minuten erneut, bis du wirklich wach bist.</div></div><button class="tog ${a.backup?'on':''}" id="bk" aria-label="Backup-Alarm" aria-pressed="${a.backup}"></button></div>
     ${sleep<4*36e5?`<p class="small" style="color:var(--warn)">Nur ${dur(sleep)} bis zum Alarm. Der Alarm klingelt trotzdem.</p>`:''}
     ${!once&&!a.days.length?'':''}${isNew?'':'<button class="secondary danger" id="del">Alarm löschen</button>'}`;
   $('#dock').innerHTML=`<button class="primary" id="save" ${!once||ot?'':'disabled'}>Alarm speichern</button>`;
@@ -215,9 +215,9 @@ function renderRing(){
   const f=ringing,a=f.a;
   $('#screen').innerHTML=`<div class="ring"><div style="color:var(--lime);font-weight:800;font-size:22px">${hm(f.o)}</div><div style="font-size:46px;font-weight:900;line-height:1.05">${f.kind==='backup'?'Backup-Alarm!':'Aufstehen!'}</div>
     <div class="muted">${a.label?esc(a.label):'Zeit, wach zu werden.'}</div><div class="clock" id="rclock">${hm(new Date())}</div>
-    ${a.backup&&f.kind==='main'?`<p class="small muted">↻ Backup-Alarm um ${hm(new Date(+f.o+BACKUP))} ist bereit.</p>`:''}
+    ${a.backup&&f.kind==='main'?`<p class="small muted">↻ Backup-Alarme um ${hm(new Date(+f.o+BACKUP))} und ${hm(new Date(+f.o+2*BACKUP))} sind bereit.</p>`:''}
     <button class="primary" id="wake">☀ Ich bin wach</button><button class="link" id="snooze" style="margin-top:6px">Schlummern (nur Test)</button>
-    ${a.partner!=='off'?`<p class="small" style="color:var(--lime);text-align:center">Partner-Modus aktiv · ${a.partner==='vibration'?'Nur Vibration':'Kopfhörer'}</p>`:''}</div>`;
+    ${a.partner!=='off'?`<p class="small" style="color:var(--lime);text-align:center">Partner-Modus aktiv · ${a.partner==='vibration'?'Nur Vibration':a.partner==='watch'?'Apple Watch (Fallback: Kopfhörer, Vibration)':'Kopfhörer'}</p>`:''}</div>`;
   $('#dock').innerHTML='';
 }
 function render(){const s=$('#screen');s.style.padding=view==='ring'?'0':'';
