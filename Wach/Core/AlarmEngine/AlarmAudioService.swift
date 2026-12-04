@@ -14,6 +14,7 @@ final class AlarmAudioService: ObservableObject {
 
     private var player: AVAudioPlayer?
     private var hapticTimer: Timer?
+    private var isEscalated = false
 
     func start(for alarm: Alarm) {
         stop()
@@ -55,12 +56,25 @@ final class AlarmAudioService: ObservableObject {
         }
     }
 
-    /// Nach Fehlversuchen: sofort volle Lautstärke.
+    /// Nach Fehlversuchen: sofort volle Lautstärke, und sie bleibt so.
     func escalate() {
+        isEscalated = true
         player?.setVolume(1, fadeDuration: 1)
     }
 
+    /// Während der Nutzer die Mission löst, wird der Ton leiser, aber nie still.
+    func duck() {
+        guard !isEscalated, let player, player.volume > 0.35 else { return }
+        player.setVolume(0.35, fadeDuration: 0.4)
+    }
+
+    /// Keine Eingabe mehr (Mission abgelaufen): wieder volle Lautstärke.
+    func restore() {
+        player?.setVolume(1, fadeDuration: 2)
+    }
+
     func stop() {
+        isEscalated = false
         hapticTimer?.invalidate()
         hapticTimer = nil
         player?.stop()
