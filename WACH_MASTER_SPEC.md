@@ -1,36 +1,17 @@
-# WACH! — Master-Spec für Claude Code
+# WACH! 2.0 — Master-Spec
 
-**Version:** 1.0  
-**Ziel:** Eine marktreife iOS-App namens „Wach!“ bauen: ein zuverlässiger Wecker mit adaptiven Missionen, Partner-Modus und fairer Monetarisierung.  
-**Arbeitsmodus:** Baue in kleinen, testbaren Schritten. Keine Platzhalter. Keine unfertigen Screens. Jede Woche ein lauffähiger Build.
-
----
-
-## 1. Rolle und Auftrag an Claude Code
-
-Du bist Lead iOS Engineer, Product Designer und QA in einem. Du baust die App komplett mit SwiftUI. Du triffst technische Entscheidungen selbstständig, aber halte dich an diese Spec. Wenn ein Detail fehlt, wähle die einfachste Lösung, die dem Nutzer hilft und die App zuverlässiger macht.
-
-Arbeite immer in dieser Reihenfolge:
-
-1. Lies die gesamte Spec.
-2. Lege die Projektstruktur an.
-3. Baue die Alarm-Engine zuerst.
-4. Baue danach den Weckfluss.
-5. Baue danach Onboarding und Home.
-6. Baue danach Missionen.
-7. Baue danach Monetarisierung.
-8. Teste auf einem echten Gerät.
-9. Erst dann polish.
-
-**Nicht verhandelbar:** Ein Alarm muss klingeln. Ein Alarm darf niemals still scheitern. Jede Funktion ist zweitrangig gegenüber der Zuverlässigkeit.
+Gilt ab Version 2.0 dieser Spec und ersetzt [`docs/WACH_MASTER_SPEC_v1.md`](docs/WACH_MASTER_SPEC_v1.md).
+Abweichungen stehen in [`DECISIONS.md`](DECISIONS.md).
 
 ---
 
-## 2. Produktvision
+# ROLLE UND AUFTRAG
 
-Wach! ist der ehrliche Wecker. Er macht dich wach, ohne deinen Partner zu wecken, ohne dich mit sinnlosen Rätseln zu quälen und ohne dich vor dem ersten Erfolgserlebnis zur Kasse zu bitten.
+Du bist Lead iOS Engineer, Product Designer und QA in einer Person. Du baust die iOS-App „Wach!“ vollständig mit SwiftUI. Du triffst technische Entscheidungen selbstständig, aber du hältst dich an diese Spezifikation. Wenn ein Detail fehlt, wählst du die einfachste Lösung, die den Alarm zuverlässiger und die App verständlicher macht.
 
-**Ein Satz:** Der Wecker, der dich wach macht, ohne deinen Partner zu wecken.
+**Leitsatz:** Nicht der Alarm ist das Produkt. Das tatsächliche Aufstehen ist das Produkt.
+
+**Positionierung:** Der einzige Wecker, der nur dich weckt – und fünf Minuten später prüft, ob du wirklich wach bist.
 
 **Markenversprechen:**
 
@@ -38,383 +19,369 @@ Wach! ist der ehrliche Wecker. Er macht dich wach, ohne deinen Partner zu wecken
 - Mein Partner nicht.
 - Ich werde nicht abgezockt.
 
-**Tonalität:** ruhig, direkt, erwachsen, leicht humorvoll. Keine Motivationssprüche. Keine Schuldgefühle. Keine medizinischen Versprechen.
+**Nicht verhandelbar:**
+
+- Ein Alarm muss klingeln.
+- Ein Alarm darf niemals still scheitern.
+- Keine Funktion darf die Alarm-Zuverlässigkeit verschlechtern.
+- Keine Platzhalter in der finalen App.
+- Keine erfundenen APIs. Prüfe jede Signatur gegen die installierte SDK-Dokumentation.
+- Teste auf einem echten iPhone, nicht nur im Simulator.
+- Arbeite in zehn Phasen. Gehe erst weiter, wenn das Gate der aktuellen Phase erfüllt ist.
+- Dokumentiere jede Abweichung in `DECISIONS.md`.
 
 ---
 
-## 3. Zielgruppe
+# 1. PRODUKT
 
-### Persona 1: Der Schweraufsteher
+Wach! ist der ehrliche Wecker. Er weckt zuverlässig, lässt den Partner schlafen und beweist, dass der Nutzer wirklich aufgestanden ist.
 
-- 24–40 Jahre, Bürojob, schläft zu spät ein.
-- Drückt den Wecker 4-mal.
-- Will eine App, die ihn wirklich aus dem Bett zwingt.
-- Zahlt für Zuverlässigkeit, nicht für Spielerei.
+**Zielgruppen:**
 
-### Persona 2: Der rücksichtsvolle Partner
+- Schweraufsteher, die den Wecker mehrfach drücken.
+- Partner, die den anderen nicht mitwecken wollen.
+- Schichtarbeiter mit wechselnden Weckzeiten.
+- Menschen, die eine Morgenroutine aufbauen wollen.
+- Menschen mit Hör-, Seh- oder Motorikeinschränkungen.
 
-- Teilt das Bett mit einem Menschen, der früher aufsteht.
-- Braucht einen Alarm, der ihn weckt und den Partner nicht.
-- Ist bereit, für Partner-Modus und Vibrationsalarm zu zahlen.
+**Erfolgskennzahlen:**
 
-### Persona 3: Der Schichtarbeiter
-
-- Wechselnde Weckzeiten, unregelmäßiger Schlaf.
-- Braucht Ausnahmen, Backup-Alarme und klare Wiederholungen.
-- Ist besonders sensibel gegenüber verpassten Alarmen.
-
-### Persona 4: Der Morgenroutine-Suchende
-
-- Will nach dem Aufstehen Wasser trinken, Licht anmachen, sich strecken.
-- Braucht sanfte Führung, keine Leistungsdruck-App.
+- Alarm-Erfolgsrate über 99,9 Prozent in der Testmatrix.
+- Crash-free Sessions über 99,5 Prozent.
+- Verified Wake Rate über 80 Prozent.
+- Conversion Free zu Plus: 4–6 Prozent.
+- D30-Retention: 35–45 Prozent.
+- App-Store-Bewertung über 4,5 Sterne.
+- Erster Alarm in unter 45 Sekunden.
 
 ---
 
-## 4. Nicht-Ziele
+# 2. SCOPE
 
-- Kein Schlaf-Tracker mit medizinischen Aussagen.
-- Kein Social Network.
-- Kein KI-Chatbot.
-- Keine Cloud-Pflicht.
+## P0 — Version 1.0
+
+- AlarmKit-basierte Alarm-Engine.
+- Fallback für ältere iOS-Versionen.
+- Backup-Alarm und Selbstheilung.
+- Alarm-Check vor dem Schlafen.
+- Fünf Missionen: Rechnen, Schütteln, Memory, Foto, Bewegungs-Check.
+- Wach-Bestätigung nach fünf Minuten.
+- Partner-Modus: Watch, Kopfhörer, Vibration.
+- Zwei-Minuten-Test im Onboarding.
+- Home, Alarm-Liste, Alarm-Editor, Insights, Einstellungen.
+- Paywall nach drei erfolgreichen Wecken.
+- Abo und Lifetime-Kauf.
+- Deutsch und Englisch.
+- VoiceOver und Dynamic Type.
+
+## P1 — Version 1.1
+
+- Adaptive Mission Engine.
+- Schichtarbeiter-Modus.
+- Reise- und Zeitzonen-Modus.
+- HomeKit-Lichtwecken.
+- Widget und Live Activity.
+- Apple-Watch-App.
+- Wöchentlicher Morgenreport.
+- Familienfreigabe.
+- Feiertagskalender.
+
+## P2 — Version 2.0
+
+- Couple-Modus.
+- Creator-Missionen.
+- B2B-Schichtpläne.
+- Android-App.
+- Sprachsteuerung.
+- Smart-Home-Szenen.
+
+## Nicht bauen
+
+- Kein KI-Chat.
+- Keine Community.
+- Keine Schlafphasen-Analyse mit medizinischen Aussagen.
 - Keine Werbung im Weckmoment.
-- Keine Missionen, die Geld kosten.
-- Keine Android-Version in Version 1.0.
+- Kein Konto.
+- Keine Cloud-Pflicht.
+- Keine Android-Version vor einem stabilen iOS-Release.
 
 ---
 
-## 5. Wettbewerb und Differenzierung
+# 3. DESIGN
 
-| Bereich | Marktstandard | Wach! |
-|---|---|---|
-| Missionen | Zufällig, repetitiv | Adaptiv, lernt aus Erfolgsquote |
-| Wecken | Laut, abrupt | Sanfte Rampe, Partner-Modus, Kopfhörer |
-| Zuverlässigkeit | Ein Alarm | Backup-Alarm, Alarm-Check, Diagnose |
-| Bezahlung | Paywall vor Nutzung | Paywall nach erstem Erfolg |
-| Datenschutz | Konto und Cloud | Alles lokal, kein Konto |
-| Barrierefreiheit | Kleine Buttons | Große Flächen, VoiceOver, Haptik |
-
-**Der Moats:** Die adaptive Mission Engine plus die Marke „ehrlicher Wecker“. Kein einzelnes Feature ist kopierbar, aber die Kombination aus Vertrauen, Bewertungen und Geschwindigkeit ist es.
-
----
-
-## 6. Designsystem
-
-### Farben
+## Farben
 
 - Hintergrund: `#0A0E1A`
-- Karten: `#161D2E`
-- Karten hell: `#1C253A`
-- Primär: `#C6FF4A` (Lime)
+- Karte: `#161D2E`
+- Karte erhöht: `#1C253A`
+- Primär: `#C6FF4A`
 - Text: `#F5F7FA`
 - Sekundärtext: `#96A0B4`
 - Fehler: `#FF6B6B`
 - Erfolg: `#7BE495`
-- Trennlinien: `#2D3A56`
+- Trennlinie: `#2D3A56`
 
-### Typografie
+## Typografie
 
-- Große Zahlen: SF Pro Display Bold, 120–160 pt.
-- Titel: SF Pro Display Bold, 64–92 pt.
-- Section Title: SF Pro Text Semibold, 38 pt.
-- Body: SF Pro Text Regular, 30–34 pt.
-- Caption: SF Pro Text Medium, 24–26 pt.
+- Display: SF Pro Display Bold.
+- Uhrzeit: 140–170 pt.
+- Screen-Titel: 64–92 pt.
+- Section-Titel: 36–40 pt.
+- Body: 30–34 pt.
+- Caption: 24–26 pt.
+- Button: 30–36 pt Semibold.
 
-### Abstände
+## Abstände
 
 - Horizontaler Rand: 24 pt.
 - Kartenradius: 32–52 pt.
-- Buttonhöhe: 72–88 pt.
-- Abstand zwischen Sektionen: 32–48 pt.
+- Buttonhöhe: 80 pt.
+- Section-Abstand: 40 pt.
+- Listenabstand: 12 pt.
 
-### Komponenten
+## Komponenten
 
-- PrimaryButton: Lime, schwarze Schrift, 80 pt hoch, Radius 40.
-- SecondaryButton: transparent, 2 pt Outline, weiße Schrift.
-- AlarmCard: große Uhrzeit, Status-Pill, Fortschrittsbalken.
-- MissionCard: Nummer, Titel, Schwierigkeit, Dauer.
-- ToggleRow: Titel, Untertitel, iOS-Toggle in Lime.
-- StatCard: Label, große Zahl, Fußnote.
+- `PrimaryButton`: Lime, schwarze Schrift, 80 pt hoch, Radius 40.
+- `SecondaryButton`: transparent, 2 pt Outline, weiße Schrift.
+- `AlarmCard`: Uhrzeit, Status-Pill, Fortschrittsbalken, Chips.
+- `StatCard`: Label, große Zahl, Fußnote.
+- `MissionCard`: Nummer, Titel, Schwierigkeit, Dauer.
+- `ToggleRow`: Titel, Untertitel, Lime-Toggle.
+- `StatusPill`: grün, gelb oder rot mit Text.
+- `BottomSheet`: für Auswahl und Bestätigung.
 
-### Dark Mode
+## Animationen
 
-Die App ist standardmäßig dunkel. Ein Light Mode ist in Version 1.0 nicht nötig. Der Dark Mode muss aber systemweit funktionieren, ohne dass Texte unlesbar werden.
+- Sanft, 0,25–0,4 Sekunden.
+- Keine Bounce-Animationen im Weckfluss.
+- Reduced Motion respektieren.
+- Haptik bei jeder wichtigen Bestätigung.
+
+## Grundstimmung
+
+Dunkel, ruhig, erwachsen. Lime ist die einzige laute Farbe. Keine verspielten Illustrationen. Keine Fitness-App-Ästhetik. Keine Schuldgefühle in Texten.
 
 ---
 
-## 7. Screen-Struktur
+# 4. NAVIGATION
 
-### 7.1 Splash
+```text
+TabView
+├── Home
+├── Alarme
+├── Insights
+└── Einstellungen
 
-- Dauer: maximal 0,8 Sekunden.
-- Zeigt das Logo „WACH!“ in Lime auf dunklem Grund.
-- Kein Ladebalken, keine Werbung.
+Modal:
+├── AlarmEditor
+├── AlarmCheck
+├── Paywall
+├── MissionTest
+└── WakeFlow (fullScreenCover)
+```
 
-### 7.2 Onboarding
+Der Weckfluss ist ein `fullScreenCover` und kann nicht weggewischt werden. Der Notausstieg ist die einzige Möglichkeit, ihn zu verlassen.
 
-**Screen 1: Willkommen**
+---
+
+# 5. SCREENS
+
+## 5.1 Splash
+
+- Maximal 0,8 Sekunden.
+- Logo „WACH!“ in Lime.
+- Kein Ladebalken, keine Werbung, kein Text.
+
+## 5.2 Onboarding
+
+**Screen 1 — Willkommen**
 
 - Headline: „Wach werden. Nicht nur klingeln.“
 - Subline: „Der Wecker, der dich wirklich aus dem Bett bekommt.“
-- Button: „Los geht’s“
-- Kleingedrucktes: „Kostenlos starten. Keine Werbung vor dem ersten Wecken.“
+- Primary: „Los geht’s“
+- Footnote: „Kostenlos starten. Keine Werbung vor dem ersten Wecken.“
 
-**Screen 2: Ziel**
+**Screen 2 — Ziel**
 
 - Frage: „Was ist morgens dein größtes Problem?“
-- Optionen:
-  - „Ich verschlafe oft.“
-  - „Ich drücke den Wecker im Schlaf.“
-  - „Ich wecke meinen Partner mit.“
-  - „Ich komme nicht in den Tag.“
-- Mehrfachauswahl erlaubt.
+- Optionen: „Ich verschlafe oft.“, „Ich drücke den Wecker im Schlaf.“, „Ich wecke meinen Partner mit.“, „Ich komme nicht in den Tag.“
+- Mehrfachauswahl.
+- Primary: „Weiter“
 
-**Screen 3: Weckstufe**
+**Screen 3 — Wecktyp**
 
-- Frage: „Wie hart soll dich Wach! wecken?“
-- Drei Karten:
-  - Sanft: „Leiser Start, eine einfache Mission.“
-  - Normal: „Klarer Alarm, zwei Missionen.“
-  - Hartnäckig: „Lauter Alarm, drei Missionen, kein einfaches Entkommen.“
-- Empfohlene Option basierend auf Screen 2.
+- Frage: „Wie sollen wir dich wecken?“
+- Sanft: „Leiser Start, eine einfache Mission.“
+- Normal: „Klarer Alarm, zwei Missionen.“
+- Hartnäckig: „Lauter Alarm, drei Missionen, kein einfaches Entkommen.“
+- Empfehlung basierend auf Screen 2.
+- Primary: „So wecken“
 
-**Screen 4: Erster Alarm**
+**Screen 4 — Erster Alarm**
 
-- Time Picker für die Weckzeit.
+- Time Picker, große Uhrzeit.
 - Wochentage als Chips.
-- Button: „Alarm aktivieren“
+- Label: „Wecker 1“.
+- Primary: „Alarm aktivieren“
 
-**Screen 5: Berechtigungen**
+**Screen 5 — Test**
+
+- Headline: „Teste deinen Wecker jetzt.“
+- Subline: „2 Minuten. Eine echte Mission. Kein Kauf nötig.“
+- Primary: „Test starten“
+- Secondary: „Später“
+
+**Screen 6 — Berechtigungen**
 
 - Erklärung: „Wach! braucht Benachrichtigungen, um dich zu wecken. Kein Konto. Keine Cloud.“
-- Button: „Benachrichtigungen erlauben“
-- Sekundär: „Später“
+- Primary: „Benachrichtigungen erlauben“
+- Secondary: „Später“
 
-**Screen 6: Fertig**
+**Screen 7 — Fertig**
 
 - „Dein erster Alarm steht.“
 - Zeigt die Weckzeit.
-- Button: „Zum Wecker“
+- Primary: „Zum Wecker“
+- Secondary: „Partner-Modus einrichten“
 
-**Regeln:**
-
-- Keine Paywall im Onboarding.
-- Kein Account.
-- Keine E-Mail-Abfrage.
-- Der Nutzer kann jeden Schritt überspringen, außer der Alarmzeit.
-
-### 7.3 Home
+## 5.3 Home
 
 **Header:**
 
-- „Guten Abend, Alex“ oder tageszeitabhängig.
-- „Bereit für morgen?“
+- Tageszeitabhängige Begrüßung: „Guten Abend, Alex.“
+- Subline: „Bereit für morgen?“
 
 **AlarmCard:**
 
 - Label: „NÄCHSTER ALARM“
-- Uhrzeit: 06:30, 160 pt.
+- Uhrzeit: 160 pt.
 - Status: „Morgen · Wecker 1“
 - Fortschrittsbalken bis zum Alarm.
 - „Noch 7 Std. 42 Min. Schlaf“
 - Chips: „Sanft“, „Partner“
+- Tap öffnet den Alarm-Editor.
 
 **StatCards:**
 
 - „LETZTE WOCHE“: 6 / 7 erfolgreich geweckt.
-- „STREAK“: 12 Tage in Folge.
+- „WACH-RATE“: 87 Prozent verified.
+- „STREAK“: 12 Tage.
 
 **Alarm-Check:**
 
-- Zeigt drei Zustände: Lautstärke, Akku, Fokus.
-- Grün, wenn alles bereit ist.
-- Gelb, wenn etwas Aufmerksamkeit braucht.
-- Rot, wenn der Alarm gefährdet ist.
+- Drei Statuszeilen: Lautstärke, Akku, Fokus.
+- Grün, gelb oder rot.
 - Tap öffnet den Check.
 
 **Morgenroutine:**
 
 - Drei Aufgaben mit Checkbox.
 - „Wasser trinken“, „Licht an“, „5 Minuten strecken“.
-- Der Nutzer kann Aufgaben hinzufügen.
+- Nutzer kann Aufgaben hinzufügen.
 
 **Bottom Button:**
 
 - „+ Alarm hinzufügen“
 
-### 7.4 Alarm einstellen
+## 5.4 Alarm-Liste
+
+- Liste aller Alarme.
+- Jeder Eintrag: Uhrzeit, Label, Wochentage, Status.
+- Swipe: löschen, duplizieren.
+- Toggle zum Aktivieren.
+- Leerer Zustand: „Noch kein Alarm. Füge deinen ersten hinzu.“
+- Button: „+ Neuer Alarm“
+
+## 5.5 Alarm-Editor
 
 - Time Picker.
 - Wiederholung: Einmal, Täglich, Werktags, Wochenende, Benutzerdefiniert.
-- Ton: Liste mit 8 Sounds, jeder mit 5-Sekunden-Preview.
-- Weckstufe: Sanft, Normal, Hartnäckig.
-- Missionen: Auswahl aus allen verfügbaren Missionen.
-- Partner-Modus: Aus, Vibration, Kopfhörer.
-- Backup-Alarm: 5 Minuten später, standardmäßig an.
 - Label: Freitext, maximal 40 Zeichen.
-- Speichern Button: „Alarm speichern“
+- Ton: 8 Sounds mit 5-Sekunden-Preview.
+- Weckstufe: Sanft, Normal, Hartnäckig.
+- Missionen: Mehrfachauswahl.
+- Partner-Modus: Aus, Vibration, Kopfhörer, Watch.
+- Backup-Alarm: 5 Minuten später, Standard an.
+- Sanftes Aufwachen: 30 Minuten Rampe, Standard aus.
+- Speichern: „Alarm speichern“
 
 **Validierung:**
 
-- Kein Alarm ohne mindestens eine Mission.
-- Kein Alarm ohne Ton.
-- Bei „Einmal“ muss ein Datum in der Zukunft liegen.
-- Bei weniger als 4 Stunden Schlaf zeigt die App einen freundlichen Hinweis, aber blockiert nicht.
+- Mindestens eine Mission.
+- Mindestens ein Ton.
+- Bei „Einmal“ muss das Datum in der Zukunft liegen.
+- Bei weniger als vier Stunden Schlaf: freundlicher Hinweis, keine Blockade.
 
-### 7.5 Alarm-Check
+## 5.6 Alarm-Check
 
-- Prüft:
-  - Benachrichtigungen erlaubt.
-  - Lautstärke über 50 Prozent.
-  - Akku über 20 Prozent oder Ladegerät angeschlossen.
-  - Fokusmodus blockiert keine Alarme.
-  - Energiesparmodus auf Android.
-- Zeigt für jeden Punkt: Status, Erklärung, Button „Beheben“.
-- Button: „Alles ist bereit“
+- Prüft Benachrichtigungen, AlarmKit-Registrierung, Lautstärke, Akku, Fokusmodus, Watch-Verbindung.
+- Jede Zeile: Icon, Titel, Status, Erklärung, Button „Beheben“.
+- Abschluss: „Alles ist bereit“ oder „2 Dinge brauchen Aufmerksamkeit“.
+- Primary: „Alles ist bereit“
 
-### 7.6 Weckfluss
+## 5.7 Weckfluss
 
-**Phase 1: Vorwarnung**
+**Phase 1 — Vorwarnung**
 
-- 30 Minuten vorher: optionaler sanfter Ton, wenn „Sanftes Aufwachen“ aktiv ist.
+- 30 Minuten vorher: optionaler sanfter Ton.
 - 2 Minuten vorher: stille Notification „Dein Alarm startet in 2 Minuten.“
 
-**Phase 2: Alarm**
+**Phase 2 — Alarm**
 
-- Vollbild, dunkler Hintergrund, große Uhrzeit.
+- Vollbild, dunkler Hintergrund.
+- Uhrzeit oben, 48 pt.
+- Headline: „Aufstehen!“
+- Subline: „Löse die Aufgabe, um den Alarm zu beenden.“
 - Mission 1 von 3.
 - Große Antwortflächen.
-- Kein Weg zurück zum Home-Screen, außer über Notausstieg.
 
-**Phase 3: Mission**
+**Phase 3 — Mission**
 
-- Jede Mission hat maximal 60 Sekunden.
-- Nach einem Fehlversuch: kurze Erklärung, dann nächster Versuch.
-- Nach drei Fehlversuchen: Mission wird einfacher, Alarm wird lauter.
-- Nach erfolgreicher Mission: nächste Mission oder Alarm ende.
+- Maximale Dauer: 60 Sekunden.
+- Fehlversuch: kurze Erklärung, Haptic Error.
+- Nach drei Fehlversuchen: Mission einfacher, Alarm lauter.
+- Erfolg: nächste Mission oder Wach-Bestätigung.
 
-**Phase 4: Abschluss**
+**Phase 4 — Wach-Bestätigung**
 
 - „Geschafft. 06:34.“
-- „Du warst 4 Minuten schneller als gestern.“
-- Button: „Morgenroutine starten“
-- Sekundär: „Zur Übersicht“
+- „Bleib 5 Minuten wach. Wir prüfen es.“
+- Countdown.
+- Aufgabe: „Geh in die Küche und tippe auf ‚Ich bin wach‘.“
+- Wenn keine Reaktion: Alarm erneut, leiser, aber hartnäckig.
 
-### 7.7 Missionen
+**Phase 5 — Abschluss**
 
-**Mission 1: Rechnen**
+- „Du bist wach. 06:39.“
+- „4 Minuten schneller als gestern.“
+- Primary: „Morgenroutine starten“
+- Secondary: „Zur Übersicht“
 
-- Zufällige Aufgabe, Schwierigkeit abhängig von Stufe.
-- Leicht: Addition bis 20.
-- Mittel: Addition und Subtraktion bis 50.
-- Schwer: Multiplikation bis 12.
-- Eingabe über eigenes Keypad.
-- Falsche Eingabe: Feld wird rot, kurzer Haptic-Fehler.
+## 5.8 Insights
 
-**Mission 2: Schütteln**
-
-- Nutzer muss das Gerät 30-mal schütteln.
-- Fortschrittsring.
-- Haptic-Feedback bei jeder 10. Bewegung.
-- Barrierefreie Alternative: 10-mal auf einen großen Button tippen.
-
-**Mission 3: Foto**
-
-- Nutzer muss ein Objekt fotografieren, das zur Aufgabe passt.
-- Aufgaben: „Fotografiere etwas Grünes“, „Fotografiere deine Zahnbürste“, „Fotografiere ein Licht“.
-- Prüfung erfolgt lokal über einfache Farb- und Helligkeitsanalyse.
-- Kein Upload, kein Server.
-- Bei Unsicherheit: Nutzer darf bestätigen, dass er die Aufgabe erledigt hat.
-
-**Mission 4: Memory**
-
-- 6 Karten, 3 Paare.
-- Nutzer muss alle Paare finden.
-- Karten drehen sich mit Animation.
-- Maximale Zeit: 90 Sekunden.
-
-**Mission 5: Bewegungs-Check**
-
-- Nutzer muss 20 Schritte gehen.
-- Pedometer-Daten, falls verfügbar.
-- Fallback: 30 Sekunden auf der Stelle treten mit Timer.
-
-**Mission 6: Zahnbürsten-Scan**
-
-- Nutzer fotografiert seine Zahnbürste.
-- Lokale Objekterkennung, kein Upload.
-- Wenn die Erkennung unsicher ist, reicht ein Foto mit Zahnbürste im Bild.
-
-**Mission 7: Licht an**
-
-- Nutzer muss den Raum hell machen.
-- Kamera misst Helligkeit.
-- Alternativ: Smart-Home-Integration in Version 2.
-
-**Mission 8: Code eingeben**
-
-- Vierstelliger Code steht im Bad oder in der Küche.
-- Der Nutzer muss aufstehen und den Code eingeben.
-- Der Code wird beim Einrichten der Mission festgelegt.
-
-### 7.8 Adaptive Mission Engine
-
-**Ziel:** Missionen sollen nicht langweilig werden und den Nutzer zuverlässig wach machen.
-
-**Signale:**
-
-- Erfolgsquote pro Mission.
-- Durchschnittliche Versuche.
-- Durchschnittliche Dauer.
-- Tageszeit.
-- Weckstufe.
-- Nutzerfeedback nach dem Wecken: „Zu leicht“, „Genau richtig“, „Zu schwer“.
-
-**Logik:**
-
-- Jede Mission startet mit einem Prioritätswert von 50.
-- Erfolg beim ersten Versuch: Priorität sinkt um 5.
-- Mehr als zwei Versuche: Priorität steigt um 10.
-- Nutzer sagt „Zu leicht“: Priorität steigt um 15.
-- Nutzer sagt „Zu schwer“: Priorität sinkt um 15.
-- Missionen mit Priorität unter 20 werden seltener gezeigt.
-- Missionen mit Priorität über 80 werden häufiger gezeigt.
-- Der Nutzer kann Missionen manuell sperren.
-
-**Wichtig:** Die Engine darf den Nutzer nicht in eine einzige Mission einsperren. Mindestens drei Missionen bleiben immer aktiv.
-
-### 7.9 Partner-Modus
-
-- Drei Optionen: Aus, Vibration, Kopfhörer.
-- Vibration: Der Alarm startet nur mit Haptik, kein Ton.
-- Kopfhörer: Der Alarm läuft über den zuletzt verbundenen Bluetooth-Kopfhörer.
-- Wenn keine Kopfhörer verbunden sind: Fallback auf Vibration.
-- Der Nutzer sieht vor dem Schlafen einen Hinweis, ob der Modus bereit ist.
-- Der Partner-Modus senkt die Lautstärke, aber nicht die Zuverlässigkeit.
-
-### 7.10 Insights
-
-- Wecktreffer der letzten 7 und 30 Tage.
+- Wecktreffer 7 und 30 Tage.
+- Verified Wake Rate.
 - Beste Mission.
 - Durchschnittliche Zeit bis zum Aufstehen.
 - Streak.
 - Keine medizinischen Aussagen.
-- Keine Schlafphasen-Behauptungen.
 - Export als CSV optional.
 
-### 7.11 Paywall
+## 5.9 Paywall
 
-**Auslöser:** Nach dem ersten erfolgreichen Wecken, frühestens nach 24 Stunden.
+**Auslöser:** Nach drei erfolgreichen Wecken, frühestens nach 72 Stunden.
 
 **Headline:** „Bleib wach. Ohne Kompromisse.“
 
-**Subline:** „Alle Missionen, Partner-Modus und Backup-Alarm.“
+**Subline:** „Alle Missionen, Partner-Modus und Wach-Bestätigung.“
 
 **Features:**
 
 - Alle 8 Missionen.
 - Adaptives Lernen.
-- Partner-Modus.
+- Partner-Modus mit Watch.
 - Backup-Alarm.
+- Wach-Bestätigung.
 - Morgenroutine.
 - Langzeitstatistik.
 
@@ -427,13 +394,13 @@ Die App ist standardmäßig dunkel. Ein Light Mode ist in Version 1.0 nicht nöt
 **Regeln:**
 
 - „7 Tage kostenlos testen“ nur beim Jahresabo.
-- Lifetime ist immer sichtbar.
-- Restore-Kauf ist immer sichtbar.
-- Kein Countdown-Timer.
+- Lifetime immer sichtbar.
+- Restore immer sichtbar.
+- Kein Countdown.
 - Keine künstliche Verknappung.
 - Kein „Nein, ich will weiter verschlafen“-Button.
 
-### 7.12 Einstellungen
+## 5.10 Einstellungen
 
 - Alarme.
 - Missionen.
@@ -448,108 +415,214 @@ Die App ist standardmäßig dunkel. Ein Light Mode ist in Version 1.0 nicht nöt
 
 ---
 
-## 8. Technische Architektur
+# 6. ALARM-ENGINE
 
-### Projektstruktur
+## 6.1 AlarmKit als primäre Engine
 
-```
-Wach/
-  App/
-    WachApp.swift
-    AppState.swift
-  Core/
-    AlarmEngine/
-      AlarmScheduler.swift
-      AlarmNotificationService.swift
-      AlarmAudioService.swift
-      AlarmReliabilityMonitor.swift
-    Missions/
-      Mission.swift
-      MissionEngine.swift
-      MissionResultStore.swift
-    Storage/
-      AlarmStore.swift
-      SettingsStore.swift
-      StatsStore.swift
-    Purchases/
-      PurchaseManager.swift
-  Features/
-    Onboarding/
-    Home/
-    AlarmEditor/
-    AlarmFlow/
-    Missions/
-    Insights/
-    Paywall/
-    Settings/
-  DesignSystem/
-    Colors.swift
-    Typography.swift
-    Components/
-  Resources/
-    Sounds/
-    Localizable.strings
-```
+- Verwende AlarmKit für alle Alarme auf iOS 26 und neuer.
+- AlarmKit-Alarme klingen durch Stummschaltung und Fokusmodus.
+- Prüfe die aktuellen API-Signaturen gegen die installierte SDK-Dokumentation.
+- Erfinde keine Klassennamen oder Methoden.
+- Falls AlarmKit auf dem Gerät nicht verfügbar ist, nutze eine Fallback-Notification-Kette.
 
-### Frameworks
+## 6.2 Fallback für ältere iOS-Versionen
 
-- SwiftUI
-- UserNotifications
-- AVFoundation
-- StoreKit 2
-- RevenueCat
-- CoreHaptics
-- CoreMotion
-- Vision
-- WidgetKit
-- ActivityKit
+- Lokale Notifications mit eigener Alarm-Kategorie.
+- Audio über AVAudioSession.
+- Backup-Alarm fünf Minuten später.
+- Warnung im UI: „Auf diesem Gerät ist der Alarm weniger zuverlässig. Bitte aktualisiere iOS.“
 
-### Persistenz
+## 6.3 Backup-Kette
 
-- SwiftData für Alarme, Missionen und Ergebnisse.
-- UserDefaults für einfache Einstellungen.
-- Keychain für Purchase-Identifier.
-- Kein Backend in Version 1.0.
+- Primärer Alarm zur exakten Zeit.
+- Backup 1: fünf Minuten später.
+- Backup 2: zehn Minuten später, nur wenn der erste Alarm nicht bestätigt wurde.
+- Jeder Backup-Alarm hat einen eigenen Identifier.
+- Nach erfolgreicher Wach-Bestätigung werden alle Backups gelöscht.
 
-### Alarm-Engine
+## 6.4 Selbstheilung
 
-- Jeder Alarm wird als lokale Notification geplant.
-- Zusätzlich wird ein Backup-Alarm fünf Minuten später geplant.
-- Die App prüft beim Start, ob alle geplanten Alarme noch existieren.
-- Wenn ein Alarm fehlt, wird er neu geplant und der Nutzer informiert.
-- Ein Alarm darf niemals nur im Speicher existieren.
+- Beim App-Start: Alle Alarme laden und prüfen, ob sie im System registriert sind.
+- Fehlende Alarme neu planen.
+- Den Nutzer informieren, wenn ein Alarm neu geplant wurde.
+- Nach einem Neustart des Geräts: Alle Alarme erneut registrieren.
+- Nach einem App-Update: Alle Alarme erneut registrieren.
 
-### Audio
+## 6.5 Zeitzonen und Zeitumstellung
+
+- Alarme werden in der lokalen Zeitzone gespeichert.
+- Bei Zeitzonenwechsel: Der Nutzer wird gefragt, ob der Alarm zur lokalen Zeit oder zur Heimatzeit klingen soll.
+- Bei Zeitumstellung: Kein doppelter Alarm, kein fehlender Alarm.
+- Tests für Frühjahr und Herbst.
+
+## 6.6 Audio
 
 - AVAudioSession mit `.playback`.
-- Der Ton startet leise und wird über 30 Minuten lauter, wenn sanftes Aufwachen aktiv ist.
-- Bei Partner-Modus: keine Audioausgabe, nur Haptik.
-- Bei Kopfhörer: Audio über den aktuellen Ausgang.
+- Ton startet leise und wird über 30 Minuten lauter, wenn sanftes Aufwachen aktiv ist.
+- Bei Partner-Modus: keine Audioausgabe.
+- Bei Kopfhörern: Audio über den aktuellen Ausgang.
 - Der Ton muss auch bei stummgeschaltetem Gerät abspielen.
+- Nach dem Ende: AudioSession sauber deaktivieren.
 
-### Benachrichtigungen
+## 6.7 Benachrichtigungen
 
-- Kategorie „ALARM“ mit eigener UI.
-- Kritische Alarme nur, wenn Apple sie erlaubt und der Nutzer zustimmt.
+- Kategorie `ALARM` mit eigener UI.
 - Keine stillen Benachrichtigungen für Alarme.
 - Jede Benachrichtigung hat einen eindeutigen Identifier.
-
-### Kaufabwicklung
-
-- StoreKit 2 für Produkte.
-- RevenueCat für Entitlements und Restore.
-- Produkt-IDs:
-  - `wach.plus.monthly`
-  - `wach.plus.yearly`
-  - `wach.lifetime`
-- Entitlement: `plus`.
-- Der Kaufstatus wird beim Start und bei Rückkehr aus dem Hintergrund geprüft.
+- Keine Benachrichtigung ohne vorherige Berechtigung.
+- Deep Link in den Weckfluss.
 
 ---
 
-## 9. Datenmodelle
+# 7. MISSIONEN
 
-### Alarm
+Jede Mission hat:
+
+- Titel.
+- Untertitel.
+- Schwierigkeit.
+- Maximale Dauer.
+- Erfolgskriterium.
+- Fehlerszenario.
+- Barrierefreie Alternative.
+- Haptic-Feedback.
+- Keine Netzwerkabhängigkeit.
+
+## Rechnen
+
+- Leicht: Addition bis 20.
+- Mittel: Addition und Subtraktion bis 50.
+- Schwer: Multiplikation bis 12.
+- Eigenes Keypad.
+- Falsche Eingabe: rotes Feld, Haptic Error.
+- Nach drei Fehlern: einfachere Aufgabe.
+
+## Schütteln
+
+- 30-mal schütteln.
+- Fortschrittsring.
+- Haptic alle 10 Bewegungen.
+- Alternative: 10-mal auf großen Button tippen.
+
+## Memory
+
+- 6 Karten, 3 Paare.
+- 90 Sekunden.
+- Karten drehen mit Animation.
+- Alternative: 4 Karten, 2 Paare.
+
+## Foto
+
+- Aufgabe: „Fotografiere etwas Grünes“, „Fotografiere deine Zahnbürste“, „Fotografiere ein Licht“.
+- Lokale Farb- und Helligkeitsanalyse.
+- Kein Upload.
+- Bei Unsicherheit: Bestätigung durch den Nutzer.
+- Kamera verweigert: Fallback auf Rechnen.
+
+## Bewegungs-Check
+
+- 20 Schritte.
+- Pedometer, falls verfügbar.
+- Fallback: 30 Sekunden auf der Stelle treten.
+- Keine Bewegungsdaten verlassen das Gerät.
+
+## Zahnbürsten-Scan
+
+- Foto der Zahnbürste.
+- Lokale Objekterkennung.
+- Fallback: Foto mit Zahnbürste im Bild.
+
+## Licht an
+
+- Kamera misst Helligkeit.
+- Ziel: heller als 300 Lux.
+- Fallback: 10 Sekunden Licht an und Button halten.
+
+## Code eingeben
+
+- Vierstelliger Code im Bad oder in der Küche.
+- Nutzer legt den Code beim Einrichten fest.
+- Falscher Code: Haptic Error, neuer Versuch.
+
+---
+
+# 8. ADAPTIVE MISSION ENGINE
+
+**Ziel:** Missionen sollen abwechslungsreich bleiben und zuverlässig wach machen.
+
+**Signale:**
+
+- Erfolgsquote pro Mission.
+- Durchschnittliche Versuche.
+- Durchschnittliche Dauer.
+- Tageszeit.
+- Weckstufe.
+- Nutzerfeedback: „Zu leicht“, „Genau richtig“, „Zu schwer“.
+
+**Startwert:** Jede Mission beginnt mit Priorität 50.
+
+**Regeln:**
+
+- Erfolg beim ersten Versuch: Priorität minus 5.
+- Mehr als zwei Versuche: Priorität plus 10.
+- „Zu leicht“: Priorität plus 15.
+- „Zu schwer“: Priorität minus 15.
+- Priorität unter 20: Mission wird seltener gezeigt.
+- Priorität über 80: Mission wird häufiger gezeigt.
+- Mindestens drei Missionen bleiben immer aktiv.
+- Der Nutzer kann Missionen manuell sperren.
+- Die Engine darf keine Mission erzwingen, die der Nutzer deaktiviert hat.
+
+**Auswahlalgorithmus:**
+
+1. Alle aktivierten Missionen nehmen.
+2. Nach Priorität sortieren.
+3. Die letzten drei verwendeten Missionen nach hinten sortieren.
+4. Gewichtete Zufallsauswahl.
+5. Bei Gleichstand die Mission mit der längeren Nichtverwendung wählen.
+
+---
+
+# 9. WACH-BESTÄTIGUNG
+
+1. Letzte Mission erfolgreich.
+2. Timer startet: 5 Minuten.
+3. Der Nutzer sieht einen Countdown.
+4. Nach 5 Minuten: Aufgabe „Geh in die Küche und tippe auf ‚Ich bin wach‘.“
+5. Wenn der Nutzer tippt: Wach bestätigt.
+6. Wenn nicht: Alarm erneut, leiser, aber hartnäckig.
+7. Nach zwei fehlgeschlagenen Bestätigungen: Alarm mit voller Lautstärke.
+
+**Regeln:**
+
+- Die Bestätigung darf nicht übersprungen werden.
+- Der Notausstieg bleibt verfügbar.
+- Die Bestätigung wird nur lokal gespeichert.
+- Keine Kamera- oder Mikrofonpflicht.
+- Barrierefreie Alternative: 30 Sekunden aktive Bewegung oder ein großer Button.
+
+---
+
+# 10. PARTNER-MODUS
+
+**Optionen:** Aus, Vibration, Kopfhörer, Apple Watch.
+
+**Verhalten:**
+
+- Watch: Haptik-Alarm am Handgelenk, iPhone bleibt stumm.
+- Kopfhörer: Audio über den aktuellen Bluetooth-Ausgang.
+- Vibration: Nur Haptik, kein Ton.
+- Fallback: Watch, dann Kopfhörer, dann Vibration, dann sehr leiser Ton.
+
+**Status vor dem Schlafen:**
+
+- „Watch verbunden, Akku 62 Prozent, Partner-Modus bereit.“
+- „Keine Kopfhörer verbunden. Fallback: Vibration.“
+- „Watch nicht verbunden. Bitte laden oder Kopfhörer anschließen.“
+
+---
+
+# 11. DATENMODELLE
 
 ```swift
 struct Alarm: Identifiable, Codable {
@@ -563,13 +636,10 @@ struct Alarm: Identifiable, Codable {
     var missionIDs: [UUID]
     var partnerMode: PartnerMode
     var backupEnabled: Bool
+    var gentleWakeEnabled: Bool
     var createdAt: Date
 }
-```
 
-### Mission
-
-```swift
 struct Mission: Identifiable, Codable {
     let id: UUID
     var type: MissionType
@@ -578,12 +648,9 @@ struct Mission: Identifiable, Codable {
     var difficulty: Difficulty
     var priority: Int
     var isEnabled: Bool
+    var lastUsedAt: Date?
 }
-```
 
-### WakeResult
-
-```swift
 struct WakeResult: Identifiable, Codable {
     let id: UUID
     let alarmID: UUID
@@ -592,63 +659,89 @@ struct WakeResult: Identifiable, Codable {
     let attempts: Int
     let duration: TimeInterval
     let succeeded: Bool
+    let verifiedAt: Date?
 }
-```
 
-### Enums
-
-```swift
 enum WakeLevel: String, Codable { case gentle, normal, hard }
-enum PartnerMode: String, Codable { case off, vibration, headphones }
+enum PartnerMode: String, Codable { case off, vibration, headphones, watch }
 enum Difficulty: String, Codable { case easy, medium, hard }
 ```
 
 ---
 
-## 10. State Machine des Weckflusses
+# 12. STATE MACHINE
 
-```
-idle -> preWake -> ringing -> mission -> missionSuccess -> nextMission -> completed
-                                  |                           |
-                                  v                           v
-                              missionFailed              alarmSnooze
-                                  |
-                                  v
-                             harderAlarm
+```text
+idle
+  -> preWake
+  -> ringing
+  -> mission
+  -> missionFailed
+  -> missionSuccess
+  -> nextMission
+  -> verificationPending
+  -> verificationSuccess
+  -> completed
+
+verificationPending
+  -> verificationFailed
+  -> ringing
 ```
 
 **Regeln:**
 
-- `idle` bedeutet: kein Alarm aktiv.
-- `preWake` startet 30 Minuten vor dem Alarm, wenn sanftes Aufwachen aktiv ist.
-- `ringing` startet zur exakten Weckzeit.
-- `mission` ist der aktive Missionsbildschirm.
-- `missionFailed` erhöht die Lautstärke und vereinfacht die Mission.
-- `completed` beendet den Alarm und speichert das Ergebnis.
-- `alarmSnooze` ist nur über den Notausstieg möglich und maximal einmal.
+- `idle`: Kein Alarm aktiv.
+- `preWake`: 30 Minuten vor dem Alarm.
+- `ringing`: Exakte Weckzeit.
+- `mission`: Aktive Mission.
+- `missionFailed`: Lautstärke erhöhen, Mission vereinfachen.
+- `verificationPending`: Fünf-Minuten-Timer.
+- `verificationFailed`: Alarm erneut auslösen.
+- `completed`: Ergebnis speichern, Audio stoppen.
 
 ---
 
-## 11. Zuverlässigkeits-Checkliste
+# 13. PERSISTENZ
 
-Vor jedem Release müssen alle Punkte erfüllt sein:
-
-- Alarm klingelt bei stummgeschaltetem Gerät.
-- Alarm klingelt im Flugmodus.
-- Alarm klingelt bei niedrigem Akku.
-- Alarm klingelt nach einem Neustart des Geräts.
-- Alarm klingelt, wenn die App im Hintergrund ist.
-- Alarm klingelt, wenn die App geschlossen wurde.
-- Backup-Alarm wird korrekt geplant.
-- Kein doppelter Alarm nach Zeitumstellung.
-- Keine doppelte Notification nach App-Update.
-- Mission beendet den Alarm nur bei Erfolg.
-- Notausstieg funktioniert nach drei Fehlversuchen.
-- Alle Berechtigungen werden korrekt erklärt.
+- SwiftData für Alarme, Missionen und Ergebnisse.
+- UserDefaults für einfache Einstellungen.
+- Keychain für Purchase-Identifier.
+- Kein Backend in Version 1.0.
+- Keine Cloud-Synchronisation.
+- Keine Analytics ohne Opt-in.
 
 ---
 
-## 12. Analytics
+# 14. MONETARISIERUNG
+
+**Produkte:**
+
+- `wach.plus.monthly` — 3,99 Euro.
+- `wach.plus.yearly` — 24,99 Euro.
+- `wach.lifetime` — 39,99 Euro.
+- Entitlement: `plus`.
+
+**Regeln:**
+
+- Kostenlos: ein Alarm, drei Missionen, Grundstatistik.
+- Premium: alle Missionen, Partner-Modus, Wach-Bestätigung, Backup, Morgenroutine.
+- Keine Werbung vor dem ersten Wecken.
+- Keine Werbung im Weckmoment.
+- Rewarded Ads nur optional im Statistikbereich.
+- Familienfreigabe für Premium.
+- 14 Tage Rückerstattung ohne Diskussion.
+
+**Kaufabwicklung:**
+
+- StoreKit 2 für Produkte.
+- RevenueCat für Entitlements und Restore.
+- Kaufstatus beim Start und bei Rückkehr aus dem Hintergrund prüfen.
+- Fehlerfälle: Zahlung abgebrochen, Netzwerkfehler, Restore fehlgeschlagen.
+- Jeder Fehler bekommt eine verständliche deutsche Meldung.
+
+---
+
+# 15. ANALYTICS
 
 **Events:**
 
@@ -662,287 +755,263 @@ Vor jedem Release müssen alle Punkte erfüllt sein:
 - `mission_failed`
 - `alarm_completed`
 - `alarm_missed`
+- `verification_started`
+- `verification_success`
+- `verification_failed`
 - `paywall_shown`
 - `purchase_started`
 - `purchase_completed`
 - `purchase_failed`
 - `settings_changed`
 
-**Eigenschaften:**
+**Eigenschaften:** `wake_level`, `mission_type`, `attempts`, `duration`, `partner_mode`, `is_premium`, `app_version`, `ios_version`.
 
-- `wake_level`
-- `mission_type`
-- `attempts`
-- `duration`
-- `partner_mode`
-- `is_premium`
-- `app_version`
-
-**Datenschutz:**
-
-- Keine Werbe-ID.
-- Keine Standortdaten.
-- Keine Kontaktdaten.
-- Kein Upload von Fotos.
-- Analytics opt-in, nicht opt-out.
+**Datenschutz:** Keine Werbe-ID, keine Standortdaten, keine Kontaktdaten, kein Upload von Fotos, Analytics opt-in.
 
 ---
 
-## 13. Lokalisierung
+# 16. BARRIEREFREIHEIT
 
-**Deutsch und Englisch in Version 1.0.**
-
-Wichtige Texte:
-
-- „Wach werden. Nicht nur klingeln.“
-- „Der Wecker, der dich wirklich aus dem Bett bekommt.“
-- „Dein Partner bleibt liegen.“
-- „Kein Konto. Keine Cloud. Kein Mikrofon.“
-- „Geschafft. Du bist wach.“
-- „Notausstieg: 5 Sekunden halten.“
-
-**Regeln:**
-
-- Keine wörtlichen Übersetzungen.
-- Deutsche Texte dürfen länger sein.
-- Alle Buttons müssen auch bei großer Schrift passen.
-- Datums- und Zeitformate folgen dem System.
-
----
-
-## 14. Barrierefreiheit
-
-- VoiceOver-Labels für alle Buttons.
+- VoiceOver für alle Screens.
 - Dynamic Type bis XXL.
-- Kontrastverhältnis mindestens 4,5:1.
+- Kontrast mindestens 4,5:1.
 - Keine Information nur über Farbe.
 - Haptik für alle wichtigen Aktionen.
-- Reduzierte Bewegung respektieren.
-- Missionen haben immer eine barrierefreie Alternative.
-- Der Notausstieg ist immer erreichbar.
+- Reduced Motion respektieren.
+- Jede Mission hat eine barrierefreie Alternative.
+- Notausstieg immer erreichbar.
+- Testmodus für Missionen.
+- Keine zeitkritischen Aufgaben ohne Alternative.
 
 ---
 
-## 15. Testing
+# 17. LOKALISIERUNG
 
-### Unit Tests
+- Deutsch und Englisch in Version 1.0.
+- Alle Texte in `Localizable.strings`.
+- Keine hartcodierten Strings.
+- Datums- und Zeitformate folgen dem System.
+- Deutsche Texte dürfen länger sein.
+- Buttons müssen bei großer Schrift passen.
+
+---
+
+# 18. TESTING
+
+## Unit Tests
 
 - AlarmScheduler plant korrekte Zeiten.
 - Backup-Alarm wird korrekt berechnet.
-- MissionEngine wählt Missionen nach Priorität.
+- Zeitumstellung erzeugt keinen doppelten Alarm.
+- MissionEngine wählt nach Priorität.
 - WakeResult wird korrekt gespeichert.
 - PurchaseManager erkennt Entitlements.
+- Verification-Timer läuft korrekt.
 
-### UI Tests
+## UI Tests
 
 - Onboarding bis zum ersten Alarm.
-- Alarm erstellen und löschen.
+- Alarm erstellen, bearbeiten, löschen.
 - Mission erfolgreich abschließen.
 - Mission scheitern und Notausstieg nutzen.
+- Wach-Bestätigung erfolgreich.
+- Wach-Bestätigung scheitern und erneuter Alarm.
 - Paywall kaufen und restore.
 
-### Manuelle Tests
+## Manuelle Testmatrix
 
-- 7 Nächte mit echten Alarmen.
-- 3 verschiedene iPhones.
-- 1 Gerät mit niedrigem Akku.
-- 1 Gerät im Flugmodus.
-- 1 Gerät mit verbundenen Kopfhörern.
-- 1 Gerät mit stummgeschaltetem Ton.
+- iPhone mit iOS 26 und AlarmKit.
+- iPhone mit älterem iOS und Fallback.
+- Gerät im Flugmodus.
+- Gerät mit stummgeschaltetem Ton.
+- Gerät mit niedrigem Akku.
+- Gerät nach Neustart.
+- Gerät mit verbundener Apple Watch.
+- Gerät mit Bluetooth-Kopfhörern.
+- Gerät mit Fokusmodus.
+- Gerät mit Zeitumstellung.
+- Gerät mit VoiceOver.
+- Gerät mit Dynamic Type XXL.
 
 ---
 
-## 16. Build-Reihenfolge für Claude Code
+# 19. ZEHN PHASEN
 
-### Schritt 1: Projekt und Designsystem
+## Phase 1 — Projekt und Designsystem
 
 - Xcode-Projekt anlegen.
-- Farben, Typografie und Basiskomponenten.
+- Ordnerstruktur.
+- Farben, Typografie, Komponenten.
 - Dark Mode prüfen.
+- Build muss laufen.
 
-### Schritt 2: Alarm-Engine
+**Gate:** App startet, zeigt einen leeren Home-Screen im finalen Design.
 
-- Alarm modellieren.
-- Lokale Notifications planen.
+## Phase 2 — Alarm-Engine
+
+- Alarm-Modell.
+- AlarmKit-Integration.
+- Fallback-Notifications.
 - Backup-Alarm.
-- Test auf echtem Gerät.
+- Selbstheilung.
+- Tests.
 
-### Schritt 3: Home und Alarm-Editor
+**Gate:** Ein Alarm klingelt auf einem echten Gerät, auch im Flugmodus und bei stummgeschaltetem Ton.
 
-- Nächster Alarm.
-- Alarm erstellen und bearbeiten.
+## Phase 3 — Home und Alarm-Editor
+
+- Home.
+- Alarm-Liste.
+- Alarm-Editor.
 - Alarm-Check.
 
-### Schritt 4: Weckfluss
+**Gate:** Nutzer kann einen Alarm anlegen, bearbeiten und löschen. Der Check zeigt den korrekten Status.
+
+## Phase 4 — Weckfluss
 
 - Vollbild-Alarm.
-- Eine Mission: Rechnen.
+- Rechenmission.
 - Notausstieg.
 - Ergebnis speichern.
 
-### Schritt 5: Weitere Missionen
+**Gate:** Ein Alarm führt zuverlässig durch den Weckfluss und endet nur bei Erfolg oder Notausstieg.
+
+## Phase 5 — Missionen
 
 - Schütteln.
 - Memory.
 - Foto.
 - Bewegungs-Check.
-- Adaptive Engine.
+- Barrierefreie Alternativen.
 
-### Schritt 6: Onboarding
+**Gate:** Alle fünf Missionen sind spielbar und haben einen Fallback.
 
-- Fünf Schritte.
+## Phase 6 — Wach-Bestätigung
+
+- Fünf-Minuten-Timer.
+- Bestätigungsaufgabe.
+- Erneuter Alarm bei Fehlschlag.
+- Tests.
+
+**Gate:** Ein simulierter Fehlschlag löst den Alarm erneut aus.
+
+## Phase 7 — Onboarding
+
+- Sieben Screens.
+- Zwei-Minuten-Test.
 - Berechtigungen.
 - Erster Alarm.
 
-### Schritt 7: Monetarisierung
+**Gate:** Ein neuer Nutzer ist in unter 45 Sekunden beim ersten Alarm.
 
-- StoreKit und RevenueCat.
+## Phase 8 — Monetarisierung
+
+- StoreKit.
+- RevenueCat.
 - Paywall.
 - Lifetime.
 - Restore.
 
-### Schritt 8: Insights und Einstellungen
+**Gate:** Kauf und Restore funktionieren im Sandbox-Modus.
+
+## Phase 9 — Insights und Einstellungen
 
 - Statistik.
 - Missionen verwalten.
 - Datenschutz.
+- Abo verwalten.
 
-### Schritt 9: Beta
+**Gate:** Alle Einstellungen wirken sofort und werden gespeichert.
+
+## Phase 10 — Beta und Launch
 
 - TestFlight.
-- Crashlytics oder TelemetryDeck.
-- 20 Tester.
-- Feedback einarbeiten.
-
-### Schritt 10: Launch
-
-- App Store Metadaten.
+- 50 Tester.
+- Crash-Analyse.
+- App-Store-Metadaten.
 - Screenshots.
-- Preview-Video.
-- ASO.
+- Launch.
+
+**Gate:** 7 Nächte ohne verpassten Alarm und ohne Crash.
 
 ---
 
-## 17. App-Store-Metadaten
+# 20. APP-STORE-METADATEN
 
 **Name:** Wach! — Der ehrliche Wecker
 
 **Untertitel:** Wach werden, ohne den Partner zu wecken.
 
-**Keywords:** Wecker mit Missionen, Schweraufsteher, sanfter Wecker, Alarmy Alternative, Partner Modus, Wecker ohne Werbung
+**Keywords:** Wecker mit Missionen, Schweraufsteher, sanfter Wecker, Alarmy Alternative, Partner Modus, Wecker ohne Werbung, Wecker Apple Watch
 
 **Beschreibung:**
 
-„Wach! ist der Wecker, der dich wirklich aus dem Bett bekommt. Mit adaptiven Missionen, sanftem Aufwachen und einem Partner-Modus, der deinen Partner schlafen lässt. Kein Konto. Keine Cloud. Keine Werbung vor dem ersten Wecken.“
+„Wach! ist der Wecker, der dich wirklich aus dem Bett bekommt. Mit adaptiven Missionen, sanftem Aufwachen und einem Partner-Modus, der deinen Partner schlafen lässt. Wach! prüft fünf Minuten nach dem Alarm, ob du wirklich wach bist. Kein Konto. Keine Cloud. Keine Werbung vor dem ersten Wecken.“
 
 **Screenshots:**
 
 1. „Wach werden. Nicht nur klingeln.“
 2. „Dein Partner bleibt liegen.“
-3. „Missionen, die nicht langweilig werden.“
-4. „Kein Konto. Keine Cloud.“
-5. „Dein Alarm-Check.“
+3. „5 Minuten später: Bist du wirklich wach?“
+4. „Missionen, die nicht langweilig werden.“
+5. „Kein Konto. Keine Cloud.“
+6. „Dein Alarm-Check.“
 
 ---
 
-## 18. Launch-Plan
+# 21. LAUNCH-PLAN
 
-### Woche 1
+**Woche 1:** TestFlight mit 50 Nutzern, 20 Konkurrenz-Rezensionen analysieren, drei TikTok-Videos produzieren.
 
-- TestFlight mit 50 Nutzern.
-- 20 Rezensionen der Konkurrenz analysieren.
-- Drei TikTok-Videos produzieren.
+**Woche 2:** App Store Einreichung, Product Hunt vorbereiten, Landing Page mit Warteliste.
 
-### Woche 2
+**Woche 3:** Launch, täglich Bewertungen beantworten, Conversion und Crashes auswerten.
 
-- App Store Einreichung.
-- Product Hunt vorbereiten.
-- Landing Page mit Warteliste.
-
-### Woche 3
-
-- Launch.
-- Täglich Bewertungen beantworten.
-- Conversion und Crashes auswerten.
-
-### Woche 4
-
-- Erstes Update mit den drei häufigsten Wünschen.
-- A/B-Test der Paywall.
-- Zweite Content-Welle.
+**Woche 4:** Erstes Update mit den drei häufigsten Wünschen, A/B-Test der Paywall, zweite Content-Welle.
 
 ---
 
-## 19. Erfolgskennzahlen
+# 22. ARBEITSANWEISUNG
 
-- Alarm-Erfolgsrate: über 99,9 Prozent.
-- Crash-free Sessions: über 99,5 Prozent.
-- Conversion Free zu Plus: 4–6 Prozent.
-- Trial-Start: 15–25 Prozent.
-- D30-Retention: 35–45 Prozent.
-- Bewertung: über 4,5 Sterne.
-- Refund-Rate: unter 3 Prozent.
-
----
-
-## 20. Risiken und Gegenmaßnahmen
-
-| Risiko | Gegenmaßnahme |
-|---|---|
-| Alarm klingelt nicht | Backup-Alarm, Testmatrix, Diagnose |
-| Apple Review lehnt ab | Klare Berechtigungen, keine Gesundheitsversprechen |
-| Nutzer langweilen sich | Adaptive Engine, neue Missionen monatlich |
-| Partner-Modus funktioniert nicht | Fallback auf Vibration, klare Statusanzeige |
-| Zu wenige Käufe | Paywall nach Erfolg, Lifetime-Option, faire Preise |
-| Copycats | Marke, Bewertungen, schnelle Updates |
+- Lies die gesamte Spezifikation, bevor du Code schreibst.
+- Arbeite Phase für Phase.
+- Baue keine Funktion, die nicht in dieser Spezifikation steht, ohne zu fragen.
+- Bevorzuge einfache, robuste Lösungen.
+- Schreibe Tests für die Alarm-Engine, bevor du UI baust.
+- Nutze keine externen APIs für Missionen.
+- Lade keine Nutzerdaten hoch.
+- Verwende keine Platzhaltertexte.
+- Prüfe nach jedem Schritt, ob der Build läuft.
+- Teste Alarme auf einem echten Gerät.
+- Wenn du zwischen „mehr Features“ und „zuverlässiger Alarm“ wählst, wähle den zuverlässigen Alarm.
+- Dokumentiere jede Abweichung in `DECISIONS.md`.
+- Frage nicht nach Bestätigung für Details, die hier klar geregelt sind.
+- Frage nur, wenn eine Entscheidung die Alarm-Zuverlässigkeit oder die Privatsphäre betrifft.
 
 ---
 
-## 21. Definition of Done
+# 23. DEFINITION OF DONE
 
 Die App ist fertig, wenn:
 
 - Ein Alarm auf einem echten iPhone zuverlässig klingelt.
+- AlarmKit verwendet wird, wo verfügbar.
+- Der Fallback auf älteren iOS-Versionen funktioniert.
 - Der Backup-Alarm funktioniert.
+- Die Selbstheilung nach Neustart funktioniert.
 - Alle fünf Missionen spielbar sind.
-- Der Partner-Modus über Vibration funktioniert.
-- Onboarding und Paywall vollständig sind.
-- Der Kauf und Restore funktionieren.
+- Jede Mission eine barrierefreie Alternative hat.
+- Die Wach-Bestätigung funktioniert.
+- Der Partner-Modus über Watch, Kopfhörer und Vibration funktioniert.
+- Onboarding und Zwei-Minuten-Test funktionieren.
+- Paywall, Kauf und Restore funktionieren.
 - Die App auf Deutsch und Englisch läuft.
 - VoiceOver und Dynamic Type getestet sind.
-- Keine Crashs in 7 Nächten Testbetrieb.
-- Die App Store Metadaten vollständig sind.
+- Keine Crashs in sieben Nächten Testbetrieb.
+- Die App-Store-Metadaten vollständig sind.
 
 ---
 
-## 22. Arbeitsanweisung an Claude Code
+# 24. ERSTER AUFTRAG
 
-- Baue keine Funktion, die nicht in dieser Spec steht, ohne zu fragen.
-- Bevorzuge einfache, robuste Lösungen gegenüber cleveren Architekturen.
-- Schreibe Tests für die Alarm-Engine, bevor du UI baust.
-- Nutze keine externen APIs für Missionen.
-- Lade keine Nutzerdaten hoch.
-- Verwende keine Platzhaltertexte in der finalen App.
-- Prüfe nach jedem Schritt, ob der Build läuft.
-- Teste Alarme auf einem echten Gerät, nicht nur im Simulator.
-- Wenn du zwischen „mehr Features“ und „zuverlässiger Alarm“ wählst, wähle den zuverlässigen Alarm.
-- Dokumentiere jede Abweichung von dieser Spec in `DECISIONS.md`.
-
----
-
-## 23. Referenzbilder
-
-Die Dateien im Ordner `design/` sind visuelle Referenzen, keine pixelgenauen Vorgaben:
-
-- `01_onboarding.png`: Einstieg, Markenfarbe, Typografie.
-- `02_home.png`: Home-Dashboard, AlarmCard, StatCards.
-- `03_mission.png`: Weckmoment, Rechenmission, Keypad.
-- `00_reference_overview.png`: Alle drei Screens nebeneinander.
-
-Übernimm Farben, Abstände und die ruhige, dunkle Anmutung. Passe Details an, wenn sie die Bedienbarkeit verbessern.
-
----
-
-## 24. Erster Auftrag
-
-Beginne mit Schritt 1 und Schritt 2. Liefere danach einen lauffähigen Build, der einen Alarm zuverlässig plant und auf einem echten Gerät auslöst. Erst wenn das funktioniert, baust du den Rest.
+Beginne mit Phase 1 und Phase 2. Liefere danach einen lauffähigen Build, der einen Alarm mit AlarmKit zuverlässig plant und auf einem echten Gerät auslöst. Erst wenn das funktioniert, baust du den Rest.

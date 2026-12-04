@@ -9,6 +9,8 @@ import WachCore
 @MainActor
 final class AlarmAudioService: ObservableObject {
     @Published private(set) var isActive = false
+    /// Wie der laufende Alarm ausgegeben wird (nach Auflösung der Partner-Fallback-Kette).
+    @Published private(set) var route: PartnerRoute = .speaker
 
     private var player: AVAudioPlayer?
     private var hapticTimer: Timer?
@@ -20,31 +22,37 @@ final class AlarmAudioService: ObservableObject {
         try? session.setCategory(.playback, mode: .default, options: [])
         try? session.setActive(true)
 
-        if playsSound(for: alarm), let url = AlarmSound.named(alarm.soundName).url,
+        route = PartnerRoute.resolve(mode: alarm.partnerMode,
+                                     watchAvailable: WatchStatus.shared.isPaired,
+                                     headphonesConnected: Self.headphonesConnected)
+
+        if route.playsSound, let url = AlarmSound.named(alarm.soundName).url,
            let player = try? AVAudioPlayer(contentsOf: url) {
             player.numberOfLoops = -1
-            switch alarm.wakeLevel {
-            case .gentle:
-                player.volume = 0.15
-                player.play()
-                player.setVolume(1, fadeDuration: 30)
-            case .normal:
-                player.volume = 0.5
-                player.play()
-                player.setVolume(1, fadeDuration: 10)
-            case .hard:
-                player.volume = 1
-                player.play()
-            }
+            let (startVolume, fade) = Self.ramp(for: alarm, route: route)
+            player.volume = startVolume
+            player.play()
+            if fade > 0 { player.setVolume(1, fadeDuration: fade) }
             self.player = player
         }
 
-        // Vibration läuft immer mit, im Partner-Modus ist sie das einzige Signal.
+        // Vibration läuft immer mit. Auch im Watch-Modus: Ist die App im Vordergrund, spiegelt
+        // iOS nichts an die Watch, dann ist die iPhone-Vibration das einzige stille Signal.
         hapticTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
             AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
         }
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
         isActive = true
+    }
+
+    /// Startlautstärke und Dauer bis zur vollen Lautstärke.
+    private static func ramp(for alarm: Alarm, route: PartnerRoute) -> (Float, TimeInterval) {
+        if route == .quietTone { return (0.08, 0) }
+        switch alarm.wakeLevel {
+        case .gentle: return (0.15, alarm.gentleWakeEnabled ? 60 : 30)
+        case .normal: return (alarm.gentleWakeEnabled ? 0.2 : 0.5, alarm.gentleWakeEnabled ? 30 : 10)
+        case .hard: return (1, 0)
+        }
     }
 
     /// Nach Fehlversuchen: sofort volle Lautstärke.
@@ -61,15 +69,6 @@ final class AlarmAudioService: ObservableObject {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         isActive = false
-    }
-
-    private func playsSound(for alarm: Alarm) -> Bool {
-        switch alarm.partnerMode {
-        case .off: return true
-        case .vibration: return false
-        // Kopfhörer-Modus ohne verbundene Kopfhörer: Fallback auf Vibration.
-        case .headphones: return Self.headphonesConnected
-        }
     }
 
     static var headphonesConnected: Bool {

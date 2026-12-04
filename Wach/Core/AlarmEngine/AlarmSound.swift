@@ -21,8 +21,16 @@ struct AlarmSound: Identifiable, Hashable {
     }
 
     /// Dateiname, den Benachrichtigung bzw. AlarmKit abspielen.
-    static func fileName(for alarm: Alarm) -> String {
-        alarm.partnerMode == .vibration ? silentFileName : "\(named(alarm.soundName).id).wav"
+    /// - Parameter audible: Erzwingt den hörbaren Ton, auch im Partner-Modus. Genutzt für das
+    ///   letzte Backup, damit niemand wegen einer leeren Watch oder abgelegter Kopfhörer verschläft.
+    static func fileName(for alarm: Alarm, audible: Bool = false) -> String {
+        if audible { return "\(named(alarm.soundName).id).wav" }
+        // Vibration und Watch: iPhone bleibt stumm. Die fast stille Datei lässt das System trotzdem
+        // vibrieren bzw. die Mitteilung mit Haptik an die Apple Watch weiterreichen.
+        switch alarm.partnerMode {
+        case .vibration, .watch: return silentFileName
+        case .off, .headphones: return "\(named(alarm.soundName).id).wav"
+        }
     }
 
     var url: URL? { Bundle.main.url(forResource: id, withExtension: "wav") }

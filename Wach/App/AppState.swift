@@ -24,6 +24,19 @@ final class AppState: ObservableObject {
     @Published var ringing: RingingSession?
     /// Kurzer Hinweis oben im Home-Screen (z. B. „2 Alarme wurden neu geplant“).
     @Published var banner: String?
+    /// Die Zeitzone hat sich geändert: Nutzer wählt Orts- oder Heimatzeit.
+    @Published var timeZoneQuestion: TimeZoneQuestion?
+
+    struct TimeZoneQuestion: Identifiable, Equatable {
+        let homeID: String
+        let localID: String
+        var id: String { homeID + "→" + localID }
+
+        var homeName: String { TimeZone(identifier: homeID)?.localizedName(for: .generic, locale: .current) ?? homeID }
+        var localName: String { TimeZone(identifier: localID)?.localizedName(for: .generic, locale: .current) ?? localID }
+    }
+
+    private var didCheckReregister = false
 
     private var cancellables: Set<AnyCancellable> = []
 
@@ -31,6 +44,8 @@ final class AppState: ObservableObject {
         settings = SettingsStore()
         store = AlarmStore()
         scheduler = AlarmScheduler(settings: settings)
+        let settingsStore = self.settings
+        scheduler.calendarProvider = { settingsStore.alarmCalendar }
 
         // Änderungen der Unterobjekte an die Oberfläche durchreichen.
         for publisher in [store.objectWillChange.eraseToAnyPublisher(),
@@ -71,17 +86,26 @@ final class AppState: ObservableObject {
 
     /// Plant alles neu, prüft die Zuverlässigkeit und öffnet einen Alarm, der gerade klingelt.
     func refresh() async {
-        let trailing = scheduler.planner(for: scheduler.delivery).backupDelay + 60
+        let planner = scheduler.planner(for: scheduler.delivery)
+        let trailing = (planner.backupDelays.max() ?? 0) + 60
         store.disableFinishedOneOffs(now: Date(), trailing: trailing)
+        checkTimeZone()
 
-        let report = await scheduler.reschedule(store.alarms)
+        // Nach Update oder Neustart alles frisch beim System registrieren (Spec: Selbstheilung).
+        var reregister = false
+        if !didCheckReregister {
+            didCheckReregister = true
+            reregister = settings.consumeReregisterReason() != nil
+        }
+
+        let report = await scheduler.reschedule(store.alarms, reregister: reregister)
         if report.repairedCount > 0 {
             banner = report.repairedCount == 1
                 ? "Ein Alarm war verschwunden und wurde neu geplant."
                 : "\(report.repairedCount) Alarm-Termine waren verschwunden und wurden neu geplant."
         }
         await reliability.refresh(scheduler: scheduler,
-                                  hasEnabledAlarms: store.alarms.contains(where: \.isEnabled),
+                                  alarms: store.alarms,
                                   lastRepair: settings.lastRepair)
 
         if ringing == nil, let identifier = await scheduler.currentlyRinging() {
@@ -89,11 +113,57 @@ final class AppState: ObservableObject {
         }
     }
 
+    // MARK: Zeitzone
+
+    private func checkTimeZone() {
+        let current = TimeZone.current.identifier
+        guard let known = settings.knownTimeZoneID else {
+            settings.knownTimeZoneID = current
+            settings.homeTimeZoneID = settings.homeTimeZoneID ?? current
+            return
+        }
+        guard known != current, timeZoneQuestion == nil else { return }
+        let home = settings.homeTimeZoneID ?? known
+        if home == current {
+            // Zurück zu Hause: wieder Ortszeit, keine Frage nötig.
+            settings.knownTimeZoneID = current
+            settings.timeZonePolicy = .local
+            return
+        }
+        // Gefragt wird nur, wenn es Alarme gibt, die das betrifft.
+        guard store.alarms.contains(where: \.isEnabled) else {
+            settings.knownTimeZoneID = current
+            return
+        }
+        // Bis zur Antwort bleibt die Heimatzeit: so verschiebt sich kein Alarm unbemerkt.
+        settings.timeZonePolicy = .home
+        timeZoneQuestion = TimeZoneQuestion(homeID: home, localID: current)
+    }
+
+    func answerTimeZone(useLocal: Bool) async {
+        guard let question = timeZoneQuestion else { return }
+        settings.knownTimeZoneID = question.localID
+        settings.timeZonePolicy = useLocal ? .local : .home
+        if useLocal { settings.homeTimeZoneID = question.homeID }
+        timeZoneQuestion = nil
+        await refresh()
+    }
+
     // MARK: Alarme bearbeiten
 
     func save(_ alarm: Alarm) async throws {
         try store.upsert(alarm)
         await ensurePermissions()
+        await refresh()
+    }
+
+    func duplicate(_ alarm: Alarm) async {
+        var copy = Alarm(time: alarm.time, weekdays: alarm.weekdays, isEnabled: false, label: alarm.label,
+                         soundName: alarm.soundName, wakeLevel: alarm.wakeLevel, missionIDs: alarm.missionIDs,
+                         partnerMode: alarm.partnerMode, backupEnabled: alarm.backupEnabled,
+                         gentleWakeEnabled: alarm.gentleWakeEnabled)
+        if copy.label.count + 8 <= Alarm.maxLabelLength && !copy.label.isEmpty { copy.label += " (Kopie)" }
+        try? store.upsert(copy)
         await refresh()
     }
 

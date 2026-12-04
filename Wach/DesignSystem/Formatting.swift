@@ -25,6 +25,7 @@ extension PartnerMode {
         case .off: return "Aus"
         case .vibration: return "Vibration"
         case .headphones: return "Kopfhörer"
+        case .watch: return "Watch"
         }
     }
 }

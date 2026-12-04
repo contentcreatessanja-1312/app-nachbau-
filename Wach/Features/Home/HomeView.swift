@@ -3,20 +3,8 @@ import WachCore
 
 struct HomeView: View {
     @EnvironmentObject private var state: AppState
-    @State private var editing: EditorTarget?
+    @State private var editing: AlarmEditorTarget?
     @State private var showCheck = false
-
-    enum EditorTarget: Identifiable {
-        case new
-        case existing(Alarm)
-
-        var id: String {
-            switch self {
-            case .new: return "new"
-            case .existing(let alarm): return alarm.id.uuidString
-            }
-        }
-    }
 
     var body: some View {
         ZStack {
@@ -26,6 +14,9 @@ struct HomeView: View {
                     header
                     if let banner = state.banner { bannerView(banner) }
                     if let error = state.store.lastError { errorView(error) }
+                    if !state.scheduler.supportsSystemAlarms {
+                        warningView(AlarmReliabilityMonitor.fallbackWarning)
+                    }
 
                     if let next = state.nextRing {
                         AlarmCard(alarm: next.alarm, date: next.date)
@@ -38,8 +29,6 @@ struct HomeView: View {
                     AlarmCheckCard(status: state.reliability.overall, checks: state.reliability.checks) {
                         showCheck = true
                     }
-
-                    if !state.alarms.isEmpty { alarmList }
                 }
                 .padding(.horizontal, WachSpacing.screenHorizontal)
                 .padding(.top, 12)
@@ -60,10 +49,7 @@ struct HomeView: View {
                 )
         }
         .sheet(item: $editing) { target in
-            switch target {
-            case .new: AlarmEditorView(alarm: nil)
-            case .existing(let alarm): AlarmEditorView(alarm: alarm)
-            }
+            AlarmEditorView(alarm: target.alarm)
         }
         .sheet(isPresented: $showCheck) {
             AlarmCheckView()
@@ -97,27 +83,6 @@ struct HomeView: View {
         return calendar.isDateInToday(next.date) ? "Gleich geht’s los." : "Dein nächster Alarm steht."
     }
 
-    private var alarmList: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Deine Alarme")
-                .font(WachFont.sectionTitle)
-                .foregroundStyle(Color.wachText)
-                .padding(.top, 12)
-            ForEach(state.alarms) { alarm in
-                AlarmRow(alarm: alarm) { enabled in
-                    Task { await state.setEnabled(enabled, id: alarm.id) }
-                }
-                .onTapGesture { editing = .existing(alarm) }
-                .contextMenu {
-                    Button("Bearbeiten", systemImage: "pencil") { editing = .existing(alarm) }
-                    Button("Löschen", systemImage: "trash", role: .destructive) {
-                        Task { await state.delete(id: alarm.id) }
-                    }
-                }
-            }
-        }
-    }
-
     private func bannerView(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "arrow.clockwise.circle.fill").foregroundStyle(Color.wachWarning)
@@ -131,6 +96,16 @@ struct HomeView: View {
             .accessibilityLabel("Hinweis schließen")
         }
         .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.wachWarning.opacity(0.12)))
+    }
+
+    private func warningView(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.wachWarning)
+            Text(text).font(WachFont.caption).foregroundStyle(Color.wachText)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.wachWarning.opacity(0.12)))
     }
 
@@ -176,8 +151,9 @@ struct AlarmCheckCard: View {
     private var summary: String {
         let problems = checks.filter { $0.status != .ok }
         if checks.isEmpty { return "Wird geprüft …" }
-        if problems.isEmpty { return "Lautstärke, Akku und Benachrichtigungen sind bereit." }
-        return problems.map(\.title).joined(separator: " · ")
+        if problems.isEmpty { return "Alles ist bereit." }
+        if problems.count == 1 { return problems[0].title }
+        return "\(problems.count) Dinge brauchen Aufmerksamkeit."
     }
 }
 
@@ -216,5 +192,23 @@ struct StatusIcon: View {
         case .warning: return "Braucht Aufmerksamkeit"
         case .critical: return "Alarm gefährdet"
         }
+    }
+}
+
+/// Was der Editor öffnet: neuer Alarm oder ein bestehender.
+enum AlarmEditorTarget: Identifiable {
+    case new
+    case existing(Alarm)
+
+    var id: String {
+        switch self {
+        case .new: return "new"
+        case .existing(let alarm): return alarm.id.uuidString
+        }
+    }
+
+    var alarm: Alarm? {
+        if case .existing(let alarm) = self { return alarm }
+        return nil
     }
 }

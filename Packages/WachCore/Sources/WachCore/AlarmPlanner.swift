@@ -2,20 +2,23 @@ import Foundation
 
 /// Art eines geplanten Termins rund um einen Weckzeitpunkt.
 public enum FireKind: String, Codable, CaseIterable, Sendable {
+    /// Sanftes Aufwachen: leiser Ton 30 Minuten vor der Weckzeit (nur wenn am Alarm aktiviert).
+    case preWake
     /// Stille Vorwarnung („Dein Alarm startet in 2 Minuten.“). Klingelt nicht.
     case notice
     /// Der eigentliche Alarm zur Weckzeit.
     case main
     /// Nachklingeln (nur im Benachrichtigungs-Modus, weil eine Benachrichtigung maximal 30 s klingelt).
     case echo
-    /// Backup-Alarm, standardmäßig 5 Minuten nach der Weckzeit.
+    /// Backup-Kette: Backup 1 nach 5, Backup 2 nach 10 Minuten (Index 1 und 2).
     case backup
 
-    /// Klingelt dieser Termin (also alles außer der stillen Vorwarnung)?
-    public var rings: Bool { self != .notice }
+    /// Öffnet dieser Termin den Weckfluss? Vorwarnungen tun das nicht.
+    public var rings: Bool { self != .notice && self != .preWake }
 
     var sortOrder: Int {
         switch self {
+        case .preWake: return -1
         case .notice: return 0
         case .main: return 1
         case .echo: return 2
@@ -125,9 +128,13 @@ public struct AlarmPlanner: Sendable {
     /// Vorlauf der stillen Vorwarnung.
     public var noticeLead: TimeInterval = 2 * 60
     public var includeNotice: Bool = true
-    /// Abstand des Backup-Alarms zur Weckzeit.
-    public var backupDelay: TimeInterval = 5 * 60
-    /// Anzahl Nachklingel-Termine zwischen Alarm und Backup (0 = aus).
+    /// Vorlauf des sanften Aufwachens.
+    public var gentleWakeLead: TimeInterval = 30 * 60
+    /// Backup-Kette relativ zur Weckzeit: Backup 1 nach 5, Backup 2 nach 10 Minuten.
+    public var backupDelays: [TimeInterval] = [5 * 60, 10 * 60]
+    /// Abstand des ersten Backups zur Weckzeit.
+    public var backupDelay: TimeInterval { backupDelays.first ?? 0 }
+    /// Anzahl Nachklingel-Termine im Minutentakt bis zum letzten Backup (0 = aus).
     public var echoCount: Int = 0
     public var echoInterval: TimeInterval = 60
     /// Wie weit im Voraus wiederholende Alarme geplant werden.
@@ -141,7 +148,7 @@ public struct AlarmPlanner: Sendable {
 
     /// Wie lange nach der Weckzeit noch Termine zu diesem Weckzeitpunkt folgen.
     var trailingWindow: TimeInterval {
-        max(backupDelay, TimeInterval(echoCount) * echoInterval)
+        max(backupDelays.max() ?? 0, TimeInterval(echoCount) * echoInterval)
     }
 
     // MARK: Weckzeitpunkte
@@ -201,23 +208,29 @@ public struct AlarmPlanner: Sendable {
     /// Termine eines Weckzeitpunkts, unabhängig davon, ob sie schon vorbei sind.
     public func fires(for alarm: Alarm, occurrence: Date) -> [PlannedFire] {
         var fires: [PlannedFire] = []
+        if alarm.gentleWakeEnabled {
+            fires.append(PlannedFire(alarmID: alarm.id, occurrence: occurrence, kind: .preWake,
+                                     fireDate: occurrence.addingTimeInterval(-gentleWakeLead)))
+        }
         if includeNotice {
             fires.append(PlannedFire(alarmID: alarm.id, occurrence: occurrence, kind: .notice,
                                      fireDate: occurrence.addingTimeInterval(-noticeLead)))
         }
         fires.append(PlannedFire(alarmID: alarm.id, occurrence: occurrence, kind: .main, fireDate: occurrence))
+        let backups = alarm.backupEnabled ? backupDelays : []
         if echoCount > 0 {
             for index in 1...echoCount {
                 let offset = TimeInterval(index) * echoInterval
-                // Kein Nachklingeln, das mit dem Backup zusammenfällt oder danach liegt.
-                if alarm.backupEnabled && offset >= backupDelay { break }
+                // Nachklingeln endet mit dem letzten Backup und fällt nie mit einem Backup zusammen.
+                if let last = backups.max(), offset >= last { break }
+                if backups.contains(offset) { continue }
                 fires.append(PlannedFire(alarmID: alarm.id, occurrence: occurrence, kind: .echo,
                                          index: index, fireDate: occurrence.addingTimeInterval(offset)))
             }
         }
-        if alarm.backupEnabled {
+        for (number, delay) in backups.enumerated() {
             fires.append(PlannedFire(alarmID: alarm.id, occurrence: occurrence, kind: .backup,
-                                     fireDate: occurrence.addingTimeInterval(backupDelay)))
+                                     index: number + 1, fireDate: occurrence.addingTimeInterval(delay)))
         }
         return fires
     }

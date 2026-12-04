@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // Muss vor dem Ende des Starts gesetzt sein, sonst geht ein Tap auf den Alarm verloren.
         UNUserNotificationCenter.current().delegate = self
         AlarmNotificationService().registerCategories()
+        WatchStatus.shared.activate()
         return true
     }
 

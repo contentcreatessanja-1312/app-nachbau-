@@ -2,6 +2,56 @@
 
 Abweichungen und Präzisierungen gegenüber `WACH_MASTER_SPEC.md`. Neueste oben.
 
+## Wach! 2.0, Phase 1 + 2
+
+Die Spec 2.0 ersetzt die erste Spec (alte Fassung: `docs/WACH_MASTER_SPEC_v1.md`). Die Entscheidungen
+weiter unten gelten weiter, soweit hier nichts anderes steht.
+
+### Backup-Kette: +5 und +10 Minuten
+Jeder Weckzeitpunkt plant Hauptalarm, Backup 1 (+5) und Backup 2 (+10) mit eigenen Identifiern
+(`…backup1`, `…backup2`, AlarmKit-IDs deterministisch daraus abgeleitet). Alle werden erst nach der
+Wach-Bestätigung entfernt. Im Benachrichtigungs-Fallback klingelt dazwischen jede Minute ein Echo.
+**Backup 2 klingelt immer hörbar**, auch im Partner-Modus „Vibration“ oder „Watch“: Wer nach 10 Minuten
+noch nicht reagiert hat, wird lieber laut geweckt als gar nicht („Ein Alarm muss klingeln“).
+
+### Partner-Modus Watch
+Kein Watch-Target in Phase 1–2. Der Systemalarm (AlarmKit) wird von iOS auf eine gekoppelte Apple Watch
+gespiegelt, wenn das iPhone gesperrt ist; Wach! spielt dafür einen stillen Ton auf dem iPhone.
+Ob die Watch gekoppelt ist, liefert `WCSession.isPaired`; ob sie getragen wird oder geladen ist, kann eine
+iPhone-App ohne Watch-App nicht wissen. Fallback-Kette: Watch → Kopfhörer → Vibration → sehr leiser Ton
+(`PartnerRoute`, getestet). Im Vordergrund vibriert das iPhone zusätzlich, weil iOS dann nichts spiegelt.
+Akku der Watch im Alarm-Check erst mit eigener Watch-App (später).
+
+### Sanftes Aufwachen
+`gentleWakeEnabled` (Standard aus) plant 30 Minuten vorher eine leise Benachrichtigung (im Partner-Modus
+still) und macht die Rampe im Weckscreen langsamer. Eine echte 30-Minuten-Lautstärkerampe ist mit
+Systemalarmen nicht möglich: AlarmKit spielt den Ton in fester Lautstärke.
+
+### Selbstheilung nach Neustart und Update
+Beim ersten Abgleich nach einem App-Update (Build-Nummer) oder Geräteneustart (Bootzeit aus
+`systemUptime`, Toleranz 60 s) werden alle Termine komplett neu registriert, nicht nur abgeglichen.
+Ein gerade klingelnder Systemalarm wird dabei nie abgebrochen. Hinweis: iOS startet die App nach einem
+Neustart nicht von selbst; AlarmKit-Alarme und Benachrichtigungen überleben den Neustart aber im System.
+Die Neuregistrierung passiert beim nächsten Öffnen.
+
+### Zeitzone: Ortszeit oder Heimatzeit
+Ändert sich die Zeitzone und es gibt aktive Alarme, fragt die App „Ortszeit“ oder „Heimatzeit“. Bis zur
+Antwort gilt die Heimatzeit, damit sich kein Alarm unbemerkt verschiebt. Zurück in der Heimatzeitzone
+gilt automatisch wieder Ortszeit. Zeitumstellung (Sommerzeit) ist in den Planer-Tests abgedeckt.
+
+### Ältere iOS-Versionen
+Ohne AlarmKit (iOS 17–25) zeigt Home und Alarm-Check: „Auf diesem Gerät ist der Alarm weniger
+zuverlässig. Bitte aktualisiere iOS.“
+
+### Navigation
+TabView mit Home und Alarme. Insights und Einstellungen kommen mit Phase 9, damit keine leeren
+Platzhalter-Tabs entstehen. Die Alarmliste ist aus Home in den Tab „Alarme“ gewandert
+(Wischen: löschen / duplizieren; Duplikate starten ausgeschaltet).
+
+### Speicherung
+Weiterhin JSON-Datei statt SwiftData (siehe unten). Neue Felder (`gentleWakeEnabled`,
+`Mission.lastUsedAt`, `WakeResult.verifiedAt`) werden aus älteren Dateien mit Standardwerten gelesen.
+
 ## Schritt 1 + 2: Projekt, Designsystem, Alarm-Engine
 
 ### AlarmKit als primärer Weckweg (ab iOS 26), Benachrichtigungen als Fallback
@@ -59,7 +109,6 @@ Buttons 60 pt hoch.
 ### Noch nicht umgesetzt (laut Build-Reihenfolge später)
 - Missionen, Notausstieg, Ergebnis-Speicherung (Schritt 4/5). Bis dahin beendet „Ich bin wach“ den Alarm.
   Neue Alarme bekommen die Rechen-Mission bereits als Standard zugewiesen (stabile IDs pro Missionstyp).
-- Sanftes Aufwachen 30 Minuten vorher (Phase 1 des Weckflusses).
 - StatCards und Morgenroutine im Home (brauchen Daten aus Schritt 4).
 - Onboarding (Schritt 6). Bis dahin fragt die App beim ersten gespeicherten Alarm nach den Berechtigungen.
 - Englische Lokalisierung. Texte sind vorerst deutsch im Code.

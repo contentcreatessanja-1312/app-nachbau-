@@ -120,16 +120,20 @@ final class AlarmPlannerTests: XCTestCase {
 
     // MARK: Plan
 
-    func testPlanContainsNoticeMainAndBackup() {
+    func testPlanContainsNoticeMainAndBackupChain() {
         let now = date(2026, 12, 3, 22, 0)
         let alarm = Alarm(time: date(2026, 12, 4, 6, 30))
         let plan = planner.plan([alarm], now: now)
-        XCTAssertEqual(plan.fires.map(\.kind), [.notice, .main, .backup])
+        XCTAssertEqual(plan.fires.map(\.kind), [.notice, .main, .backup, .backup])
         XCTAssertEqual(plan.fires.map(\.fireDate), [
             date(2026, 12, 4, 6, 28),
             date(2026, 12, 4, 6, 30),
-            date(2026, 12, 4, 6, 35)
+            date(2026, 12, 4, 6, 35),
+            date(2026, 12, 4, 6, 40)
         ])
+        // Jedes Backup hat einen eigenen Identifier.
+        XCTAssertEqual(plan.fires.filter { $0.kind == .backup }.map(\.index), [1, 2])
+        XCTAssertEqual(Set(plan.fires.map(\.identifier)).count, 4)
         XCTAssertFalse(plan.isTruncated)
         XCTAssertEqual(plan.coverageEnd, date(2026, 12, 4, 6, 30))
     }
@@ -137,8 +141,8 @@ final class AlarmPlannerTests: XCTestCase {
     func testBackupIsFiveMinutesAfterMainAcrossMidnight() {
         let now = date(2026, 12, 3, 22, 0)
         let alarm = Alarm(time: date(2026, 12, 3, 23, 58))
-        let backup = planner.plan([alarm], now: now).fires.first { $0.kind == .backup }
-        XCTAssertEqual(backup?.fireDate, date(2026, 12, 4, 0, 3))
+        let backups = planner.plan([alarm], now: now).fires.filter { $0.kind == .backup }
+        XCTAssertEqual(backups.map(\.fireDate), [date(2026, 12, 4, 0, 3), date(2026, 12, 4, 0, 8)])
     }
 
     func testBackupDisabledIsNotPlanned() {
@@ -153,8 +157,16 @@ final class AlarmPlannerTests: XCTestCase {
         let now = date(2026, 12, 4, 6, 32)
         let alarm = Alarm(time: date(2026, 12, 4, 6, 30))
         let plan = planner.plan([alarm], now: now)
-        XCTAssertEqual(plan.fires.map(\.kind), [.backup])
-        XCTAssertEqual(plan.fires.first?.fireDate, date(2026, 12, 4, 6, 35))
+        XCTAssertEqual(plan.fires.map(\.kind), [.backup, .backup])
+        XCTAssertEqual(plan.fires.map(\.fireDate), [date(2026, 12, 4, 6, 35), date(2026, 12, 4, 6, 40)])
+    }
+
+    func testSecondBackupStillPlannedAfterFirst() {
+        let now = date(2026, 12, 4, 6, 37)
+        let alarm = Alarm(time: date(2026, 12, 4, 6, 30))
+        let plan = planner.plan([alarm], now: now)
+        XCTAssertEqual(plan.fires.map(\.index), [2])
+        XCTAssertEqual(plan.fires.first?.fireDate, date(2026, 12, 4, 6, 40))
     }
 
     func testDoneOccurrenceHasNoBackup() {
@@ -169,24 +181,37 @@ final class AlarmPlannerTests: XCTestCase {
         let now = date(2026, 12, 3, 22, 0)
         let alarm = Alarm(time: date(2026, 12, 4, 6, 30))
         let plan = planner.plan([alarm], now: now)
-        XCTAssertEqual(plan.fires.map(\.kind), [.notice, .main, .echo, .echo, .echo, .echo, .backup])
+        XCTAssertEqual(plan.fires.map(\.kind), [.notice, .main, .echo, .echo, .echo, .echo, .backup, .backup])
         XCTAssertEqual(plan.fires.filter { $0.kind == .echo }.map(\.index), [1, 2, 3, 4])
-        XCTAssertEqual(plan.fires.last?.fireDate, date(2026, 12, 4, 6, 35))
+        XCTAssertEqual(plan.fires.last?.fireDate, date(2026, 12, 4, 6, 40))
     }
 
     func testEchoesNeverCollideWithBackup() {
         planner.echoCount = 10
         let now = date(2026, 12, 3, 22, 0)
         let alarm = Alarm(time: date(2026, 12, 4, 6, 30))
-        let echoes = planner.plan([alarm], now: now).fires.filter { $0.kind == .echo }
-        XCTAssertEqual(echoes.count, 4)
+        let fires = planner.plan([alarm], now: now).fires
+        let echoes = fires.filter { $0.kind == .echo }
+        // Minuten 1–9 ohne Minute 5 (Backup 1); Schluss mit Backup 2 bei Minute 10.
+        XCTAssertEqual(echoes.map(\.index), [1, 2, 3, 4, 6, 7, 8, 9])
+        XCTAssertEqual(Set(fires.map(\.fireDate)).count, fires.count)
     }
 
     func testNoticeCanBeDisabled() {
         planner.includeNotice = false
         let now = date(2026, 12, 3, 22, 0)
         let alarm = Alarm(time: date(2026, 12, 4, 6, 30))
-        XCTAssertEqual(planner.plan([alarm], now: now).fires.map(\.kind), [.main, .backup])
+        XCTAssertEqual(planner.plan([alarm], now: now).fires.map(\.kind), [.main, .backup, .backup])
+    }
+
+    func testGentleWakeAddsQuietToneThirtyMinutesBefore() {
+        let now = date(2026, 12, 3, 22, 0)
+        var alarm = Alarm(time: date(2026, 12, 4, 6, 30))
+        alarm.gentleWakeEnabled = true
+        let fires = planner.plan([alarm], now: now).fires
+        XCTAssertEqual(fires.first?.kind, .preWake)
+        XCTAssertEqual(fires.first?.fireDate, date(2026, 12, 4, 6, 0))
+        XCTAssertFalse(FireKind.preWake.rings)
     }
 
     func testPlanRespectsSystemLimitWithWholeOccurrences() {
@@ -194,13 +219,13 @@ final class AlarmPlannerTests: XCTestCase {
         let now = date(2026, 12, 3, 22, 0)
         let alarm = repeating(6, 30, RepeatPreset.allDays)
         let plan = planner.plan([alarm], now: now)
-        // 3 Termine pro Morgen → höchstens 3 ganze Morgen.
-        XCTAssertEqual(plan.fires.count, 9)
+        // 4 Termine pro Morgen → höchstens 2 ganze Morgen.
+        XCTAssertEqual(plan.fires.count, 8)
         XCTAssertTrue(plan.isTruncated)
-        XCTAssertEqual(plan.coverageEnd, date(2026, 12, 6, 6, 30))
+        XCTAssertEqual(plan.coverageEnd, date(2026, 12, 5, 6, 30))
         // Jeder geplante Morgen hat sein Backup.
         let mains = plan.fires.filter { $0.kind == .main }.map(\.occurrence)
-        let backups = plan.fires.filter { $0.kind == .backup }.map(\.occurrence)
+        let backups = plan.fires.filter { $0.kind == .backup && $0.index == 2 }.map(\.occurrence)
         XCTAssertEqual(mains, backups)
     }
 
@@ -232,6 +257,10 @@ final class AlarmPlannerTests: XCTestCase {
     // MARK: Identifier
 
     func testIdentifierRoundTrip() {
+        let backup = PlannedFire(alarmID: UUID(), occurrence: date(2026, 12, 4, 6, 30), kind: .backup, index: 2,
+                                 fireDate: date(2026, 12, 4, 6, 40))
+        XCTAssertEqual(PlannedFire.parse(backup.identifier)?.index, 2)
+        XCTAssertEqual(PlannedFire.parse(backup.identifier)?.kind, .backup)
         let fire = PlannedFire(alarmID: UUID(), occurrence: date(2026, 12, 4, 6, 30), kind: .echo, index: 3,
                                fireDate: date(2026, 12, 4, 6, 33))
         let parsed = PlannedFire.parse(fire.identifier)
@@ -252,6 +281,41 @@ final class AlarmPlannerTests: XCTestCase {
         let fire = PlannedFire(alarmID: id, occurrence: base.addingTimeInterval(0.4), kind: .main, fireDate: base)
         XCTAssertEqual(PlannedFire.parse(fire.identifier)?.key, OccurrenceKey(alarmID: id, occurrence: base))
         XCTAssertEqual(fire.occurrenceKey, OccurrenceKey(alarmID: id, occurrence: base))
+    }
+
+    func testHomeTimeZoneKeepsAlarmAtHomeTime() {
+        // Alarm 06:30 Berliner Zeit, Nutzer ist in New York und wählt „Heimatzeit“.
+        let alarm = repeating(6, 30, RepeatPreset.allDays)
+        let now = date(2026, 12, 3, 22, 0)
+        let next = planner.nextOccurrence(of: alarm, after: now)!
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = TimeZone(identifier: "America/New_York")!
+        let local = newYork.dateComponents([.hour, .minute], from: next)
+        XCTAssertEqual(local.hour, 0)
+        XCTAssertEqual(local.minute, 30)
+    }
+
+    func testOldAlarmDataWithoutNewFieldsStillDecodes() throws {
+        let json = """
+        {"id":"11111111-2222-3333-4444-555555555555","time":"2026-12-04T05:30:00Z","weekdays":[2,3],
+         "isEnabled":true,"label":"Arbeit","soundName":"wach_klar","wakeLevel":"gentle",
+         "missionIDs":[],"partnerMode":"vibration","backupEnabled":false,"createdAt":"2026-12-01T10:00:00Z"}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let alarm = try decoder.decode(Alarm.self, from: Data(json.utf8))
+        XCTAssertFalse(alarm.gentleWakeEnabled)
+        XCTAssertEqual(alarm.partnerMode, .vibration)
+        XCTAssertEqual(alarm.label, "Arbeit")
+        XCTAssertFalse(alarm.backupEnabled)
+    }
+
+    func testAlarmCodableRoundTripWithWatchMode() throws {
+        var alarm = repeating(6, 30, RepeatPreset.workdays)
+        alarm.partnerMode = .watch
+        alarm.gentleWakeEnabled = true
+        let data = try JSONEncoder().encode(alarm)
+        XCTAssertEqual(try JSONDecoder().decode(Alarm.self, from: data), alarm)
     }
 
     func testOccurrenceKeyCodableRoundTrip() throws {

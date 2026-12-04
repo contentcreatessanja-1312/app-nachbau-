@@ -43,7 +43,7 @@ struct RingingView: View {
                 Spacer()
 
                 if session.alarm.backupEnabled {
-                    Label("Backup-Alarm um \(WachFormat.time(session.key.occurrence.addingTimeInterval(5 * 60))) ist bereit.",
+                    Label("Backup-Alarme um \(WachFormat.time(session.key.occurrence.addingTimeInterval(5 * 60))) und \(WachFormat.time(session.key.occurrence.addingTimeInterval(10 * 60))) sind bereit.",
                           systemImage: "arrow.clockwise")
                         .font(WachFont.caption)
                         .foregroundStyle(Color.wachTextSecondary)

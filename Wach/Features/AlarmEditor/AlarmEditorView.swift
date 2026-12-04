@@ -205,14 +205,21 @@ struct AlarmEditorView: View {
         case .off: return "Der Alarm klingelt über den Lautsprecher."
         case .vibration: return "Nur Vibration, kein Ton. Dein Partner bleibt liegen."
         case .headphones: return "Ton über deine Kopfhörer. Ohne Kopfhörer vibriert das iPhone."
+        case .watch: return "Die Watch weckt dich am Handgelenk. Ohne Watch: Kopfhörer, sonst Vibration."
         }
     }
 
     private var backupSection: some View {
         WachCard {
-            ToggleRow(title: "Backup-Alarm",
-                      subtitle: "Klingelt 5 Minuten später noch einmal, falls du wieder einschläfst.",
-                      isOn: $draft.backupEnabled)
+            VStack(spacing: 16) {
+                ToggleRow(title: "Sanftes Aufwachen",
+                          subtitle: "Leiser Ton 30 Minuten vorher, danach steigt der Alarm langsam an.",
+                          isOn: $draft.gentleWakeEnabled)
+                Divider().overlay(Color.wachCardLight)
+                ToggleRow(title: "Backup-Alarm",
+                          subtitle: "Klingelt nach 5 und nach 10 Minuten erneut, bis du wirklich wach bist.",
+                          isOn: $draft.backupEnabled)
+            }
         }
     }
 

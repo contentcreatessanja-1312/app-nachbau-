@@ -88,8 +88,11 @@ final class AlarmScheduler: ObservableObject {
         systemAlarmsAuthorized ? .alarmKit : .notifications
     }
 
+    /// Kalender für die Planung. Liefert die App; bei „Heimatzeit“ hat er die Heimat-Zeitzone.
+    var calendarProvider: () -> Calendar = { .current }
+
     func planner(for delivery: Delivery) -> AlarmPlanner {
-        var planner = AlarmPlanner(calendar: .current)
+        var planner = AlarmPlanner(calendar: calendarProvider())
         switch delivery {
         case .alarmKit:
             // Systemalarme klingeln dauerhaft, Nachklingeln ist unnötig. Die Vorwarnungen
@@ -98,8 +101,8 @@ final class AlarmScheduler: ObservableObject {
             planner.maxFires = 150
         case .notifications:
             // Eine Benachrichtigung klingelt höchstens 30 Sekunden. Deshalb jede Minute
-            // nachklingeln, bis der Backup-Alarm kommt.
-            planner.echoCount = 4
+            // nachklingeln, bis zum zweiten Backup (Minuten 1–9 ohne die 5).
+            planner.echoCount = 9
             planner.maxFires = 60
         }
         return planner
@@ -107,19 +110,33 @@ final class AlarmScheduler: ObservableObject {
 
     // MARK: Planen
 
+    /// - Parameter reregister: Alles beim System entfernen und frisch registrieren
+    ///   (nach Geräteneustart oder App-Update, Spec 6.4).
     @discardableResult
-    func reschedule(_ alarms: [Alarm]) async -> Report {
+    func reschedule(_ alarms: [Alarm], reregister: Bool = false) async -> Report {
         let previous = queue
         let task = Task { @MainActor in
             _ = await previous?.value
-            return await self.performReschedule(alarms)
+            return await self.performReschedule(alarms, reregister: reregister)
         }
         queue = task
         return await task.value
     }
 
-    private func performReschedule(_ alarms: [Alarm]) async -> Report {
+    private func performReschedule(_ alarms: [Alarm], reregister: Bool) async -> Report {
         let now = Date()
+        if reregister {
+            notifications.remove(Array(await notifications.pendingIdentifiers()))
+            if let systemAlarms {
+                let alerting = systemAlarms.alertingIDs()
+                systemAlarms.cancel(Array(systemAlarms.scheduledIDs().subtracting(alerting)))
+                settings.alarmKitIDs = settings.alarmKitIDs.filter { key, _ in
+                    UUID(uuidString: key).map { alerting.contains($0) } ?? false
+                }
+            }
+            // Frisch registrierte Termine gelten nicht als „verloren“.
+            settings.scheduledIdentifiers = []
+        }
         let delivery = currentDelivery()
         self.delivery = delivery
 

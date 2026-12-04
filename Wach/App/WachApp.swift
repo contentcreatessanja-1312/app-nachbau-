@@ -10,7 +10,7 @@ struct WachApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                HomeView()
+                RootView()
                 if showSplash {
                     SplashView().transition(.opacity)
                 }

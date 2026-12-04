@@ -63,6 +63,15 @@ final class AlarmNotificationService {
         let time = fire.occurrence.formatted(date: .omitted, time: .shortened)
 
         switch fire.kind {
+        case .preWake:
+            content.title = "Sanftes Aufwachen"
+            content.body = "In 30 Minuten klingelt dein Alarm (\(time))."
+            // Leiser, weicher Ton; im Partner-Modus nur Haptik.
+            content.sound = alarm.partnerMode == .off
+                ? UNNotificationSound(named: UNNotificationSoundName("wach_morgenlicht.wav"))
+                : UNNotificationSound(named: UNNotificationSoundName(AlarmSound.silentFileName))
+            content.interruptionLevel = .active
+            content.categoryIdentifier = Self.noticeCategory
         case .notice:
             content.title = "Gleich geht’s los"
             content.body = "Dein Alarm startet in 2 Minuten."
@@ -70,11 +79,11 @@ final class AlarmNotificationService {
             content.interruptionLevel = .active
             content.categoryIdentifier = Self.noticeCategory
         case .main, .echo, .backup:
-            content.title = fire.kind == .backup ? "Backup-Alarm · \(time)" : "Aufstehen! · \(time)"
+            content.title = fire.kind == .backup ? "Backup-Alarm \(fire.index) · \(time)" : "Aufstehen! · \(time)"
             content.body = alarm.label.isEmpty
                 ? "Tippe, um den Alarm mit deiner Mission zu beenden."
                 : "\(alarm.label) · Tippe, um den Alarm zu beenden."
-            content.sound = Self.sound(for: alarm)
+            content.sound = Self.sound(for: alarm, audible: fire.kind == .backup && fire.index >= 2)
             // Durchbricht den Fokus, wenn der Nutzer zeitkritische Mitteilungen erlaubt.
             content.interruptionLevel = .timeSensitive
             content.relevanceScore = 1
@@ -122,7 +131,7 @@ final class AlarmNotificationService {
         try? await center.add(request)
     }
 
-    static func sound(for alarm: Alarm) -> UNNotificationSound? {
-        UNNotificationSound(named: UNNotificationSoundName(AlarmSound.fileName(for: alarm)))
+    static func sound(for alarm: Alarm, audible: Bool = false) -> UNNotificationSound? {
+        UNNotificationSound(named: UNNotificationSoundName(AlarmSound.fileName(for: alarm, audible: audible)))
     }
 }

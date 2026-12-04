@@ -46,7 +46,7 @@ final class AlarmKitService: SystemAlarms {
         let stop = AlarmButton(text: "Stopp", textColor: .white, systemImageName: "stop.fill")
         let start = AlarmButton(text: "Aufstehen", textColor: .black, systemImageName: "sun.max.fill")
         let title: LocalizedStringResource = fire.kind == .backup
-            ? "Backup-Alarm"
+            ? LocalizedStringResource(stringLiteral: "Backup-Alarm \(fire.index)")
             : LocalizedStringResource(stringLiteral: alarm.label.isEmpty ? "Aufstehen!" : alarm.label)
         let alert = AlarmPresentation.Alert(title: title,
                                             stopButton: stop,
@@ -61,7 +61,7 @@ final class AlarmKitService: SystemAlarms {
             schedule: .fixed(fire.fireDate),
             attributes: attributes,
             secondaryIntent: OpenWakeFlowIntent(identifier: fire.identifier),
-            sound: .named(AlarmSound.fileName(for: alarm))
+            sound: .named(AlarmSound.fileName(for: alarm, audible: fire.kind == .backup && fire.index >= 2))
         )
         _ = try await manager.schedule(id: id, configuration: configuration)
         return id
